@@ -2,25 +2,47 @@ pub(crate) mod initial;
 pub(crate) mod main_sequence;
 pub(crate) mod premain;
 
-use bevy::ecs::system::SystemState;
-use bevy::platform::collections::{HashMap, HashSet};
 use bevy::prelude::*;
-use bytes::Bytes;
 
-use crate::connectivity::{IncomingMessage, NetworkConnection, ToOutgoingExt};
+use crate::component::{N2Sync, N2SyncSet};
+use crate::connectivity::NetworkConnection;
 
 pub(crate) struct CodecPlugin;
 
 impl Plugin for CodecPlugin {
     fn build(&self, app: &mut App) {
-        app.add_observer(on_new);
-        app.add_systems(First, service);
+        app.init_resource::<main_sequence::AuthorityProposalQueue>()
+            .init_resource::<main_sequence::AuthorityProposalAcceptances>()
+            .init_resource::<main_sequence::N2AuthorityRpcInbox>()
+            .init_resource::<main_sequence::N2AuthorityRpcOutbox>()
+            .init_resource::<main_sequence::N2AuthorityEventInbox>()
+            .init_resource::<main_sequence::N2ProposalPolicy>()
+            .add_observer(on_new);
+        app.add_systems(
+            First,
+            (
+                service,
+                main_sequence::process_one_proposal,
+                main_sequence::flush_rpc_replies,
+            )
+                .chain(),
+        );
+        app.add_systems(
+            N2Sync,
+            (
+                main_sequence::flush_proposal_acceptances,
+                initial::send_pending_snapshots,
+            )
+                .chain()
+                .in_set(N2SyncSet::Snapshot),
+        );
     }
 }
 
 #[derive(Component, Clone, Copy)]
 pub(crate) enum ConnectionState {
     Preamble,
+    InitialSnapshotPending,
     MainSequence,
     Closing,
 }
@@ -31,43 +53,46 @@ fn on_new(trigger: On<Add<NetworkConnection>>, mut commands: Commands) {
         .insert(ConnectionState::Preamble);
 }
 
-fn service(
-    world: &mut World,
-    all_conn_query: &mut QueryState<(Entity, &NetworkConnection, &ConnectionState)>,
-    comm: &mut SystemState<Commands>,
-) -> Result<()> {
-    'all_conns: for (entity, nc, state) in all_conn_query.iter(world) {
-        while let Ok(msg) = nc.rx.recv_blocking() {
-            let new_state = match *state {
-                ConnectionState::Preamble => premain::handle_fresh(msg, nc, world),
-                ConnectionState::MainSequence => main_sequence::handle_main(msg, nc, world),
-                ConnectionState::Closing => todo!(),
-            };
+fn service(world: &mut World) -> Result<()> {
+    let connections: Vec<Entity> = world
+        .query_filtered::<Entity, With<NetworkConnection>>()
+        .iter(world)
+        .collect();
 
-            let new_state = match new_state {
-                Ok(x) => x,
-                Err(_) => {
-                    // bail and close conn?
-                    let mut commands = comm.get_mut(world)?;
-                    commands.entity(entity).despawn();
-                    break 'all_conns;
+    for entity in connections {
+        loop {
+            let message = {
+                let Some(connection) = world.get::<NetworkConnection>(entity) else {
+                    break;
+                };
+                match connection.rx.try_recv() {
+                    Ok(message) => message,
+                    Err(_) => break,
                 }
             };
-
-            {
-                let mut commands = comm.get(world).unwrap();
-
-                commands.entity(entity).insert(new_state);
-
-                if matches!(new_state, ConnectionState::Closing) {
-                    commands.entity(entity).despawn();
+            let Some(state) = world.get::<ConnectionState>(entity).copied() else {
+                break;
+            };
+            let next = match state {
+                ConnectionState::Preamble => {
+                    let connection = world.get::<NetworkConnection>(entity).unwrap();
+                    premain::handle_fresh(message, connection, world)
                 }
+                ConnectionState::InitialSnapshotPending => Ok(ConnectionState::Closing),
+                ConnectionState::MainSequence => main_sequence::handle_main(entity, message, world),
+                ConnectionState::Closing => Ok(ConnectionState::Closing),
+            };
+
+            let next = match next {
+                Ok(next) => next,
+                Err(_) => ConnectionState::Closing,
+            };
+            if matches!(next, ConnectionState::Closing) {
+                world.despawn(entity);
+                break;
             }
+            world.entity_mut(entity).insert(next);
         }
     }
-
-    // We HAVE to flush here.
-    comm.apply(world);
-
     Ok(())
 }

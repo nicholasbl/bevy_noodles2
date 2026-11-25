@@ -274,7 +274,7 @@ pub const CORE_COMP_SKIN: u16 = 23;
 
 pub const CORE_COMP_MORPH_WEIGHTS: u16 = 24;
 
-pub const CORE_COMP_TIME_SYNC: u16 = 25;
+pub const CORE_COMP_SESSION_TIME: u16 = 25;
 
 pub const CORE_COMP_PARAMETER_ROOT: u16 = 26;
 
@@ -321,6 +321,14 @@ pub const CORE_COMP_TASK: u16 = 46;
 pub const CORE_COMP_RESULT: u16 = 47;
 
 pub const CORE_COMP_INTERACTION_BOUNDS: u16 = 48;
+
+pub const CORE_COMP_PROPOSAL_TARGET: u16 = 49;
+
+pub const CORE_COMP_TRANSFORM_PROPOSAL: u16 = 50;
+
+pub const CORE_COMP_PARAMETER_VALUE_PROPOSAL: u16 = 51;
+
+pub const CORE_COMP_SELECTION_PROPOSAL: u16 = 52;
 
 pub const EXTENSION_AUDIO: u16 = 1;
 
@@ -576,43 +584,43 @@ impl<'a> JawWrite for AnyMapView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnyKeyDiscriminant {
-    AnyString_0 = 0,
-    u8_1 = 1,
-    u16_2 = 2,
-    u32_3 = 3,
-    u64_4 = 4,
-    i8_5 = 5,
-    i16_6 = 6,
-    i32_7 = 7,
-    i64_8 = 8,
+    String = 0,
+    U8 = 1,
+    U16 = 2,
+    U32 = 3,
+    U64 = 4,
+    I8 = 5,
+    I16 = 6,
+    I32 = 7,
+    I64 = 8,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum AnyKey {
-    AnyString_0(AnyString),
-    u8_1(u8),
-    u16_2(u16),
-    u32_3(u32),
-    u64_4(u64),
-    i8_5(i8),
-    i16_6(i16),
-    i32_7(i32),
-    i64_8(i64),
+    String(AnyString),
+    U8(u8),
+    U16(u16),
+    U32(u32),
+    U64(u64),
+    I8(i8),
+    I16(i16),
+    I32(i32),
+    I64(i64),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnyKeyView<'a> {
-    AnyStringView_0(&'a AnyStringView<'a>),
-    u8_1(&'a u8),
-    u16_2(&'a u16),
-    u32_3(&'a u32),
-    u64_4(&'a u64),
-    i8_5(&'a i8),
-    i16_6(&'a i16),
-    i32_7(&'a i32),
-    i64_8(&'a i64),
+    String(&'a AnyStringView<'a>),
+    U8(&'a u8),
+    U16(&'a u16),
+    U32(&'a u32),
+    U64(&'a u64),
+    I8(&'a i8),
+    I16(&'a i16),
+    I32(&'a i32),
+    I64(&'a i64),
 }
 
 impl JawRead for AnyKeyDiscriminant {
@@ -620,15 +628,15 @@ impl JawRead for AnyKeyDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(AnyKeyDiscriminant::AnyString_0),
-            1 => Ok(AnyKeyDiscriminant::u8_1),
-            2 => Ok(AnyKeyDiscriminant::u16_2),
-            3 => Ok(AnyKeyDiscriminant::u32_3),
-            4 => Ok(AnyKeyDiscriminant::u64_4),
-            5 => Ok(AnyKeyDiscriminant::i8_5),
-            6 => Ok(AnyKeyDiscriminant::i16_6),
-            7 => Ok(AnyKeyDiscriminant::i32_7),
-            8 => Ok(AnyKeyDiscriminant::i64_8),
+            0 => Ok(AnyKeyDiscriminant::String),
+            1 => Ok(AnyKeyDiscriminant::U8),
+            2 => Ok(AnyKeyDiscriminant::U16),
+            3 => Ok(AnyKeyDiscriminant::U32),
+            4 => Ok(AnyKeyDiscriminant::U64),
+            5 => Ok(AnyKeyDiscriminant::I8),
+            6 => Ok(AnyKeyDiscriminant::I16),
+            7 => Ok(AnyKeyDiscriminant::I32),
+            8 => Ok(AnyKeyDiscriminant::I64),
             _ => Err(invalid_data(format!(
                 "unknown tag for AnyKeyDiscriminant: {tag}"
             ))),
@@ -642,39 +650,39 @@ impl JawRead for AnyKey {
         match tag {
             0 => {
                 let payload = AnyString::jaw_read(reader)?;
-                Ok(AnyKey::AnyString_0(payload))
+                Ok(AnyKey::String(payload))
             }
             1 => {
                 let payload = u8::jaw_read(reader)?;
-                Ok(AnyKey::u8_1(payload))
+                Ok(AnyKey::U8(payload))
             }
             2 => {
                 let payload = u16::jaw_read(reader)?;
-                Ok(AnyKey::u16_2(payload))
+                Ok(AnyKey::U16(payload))
             }
             3 => {
                 let payload = u32::jaw_read(reader)?;
-                Ok(AnyKey::u32_3(payload))
+                Ok(AnyKey::U32(payload))
             }
             4 => {
                 let payload = u64::jaw_read(reader)?;
-                Ok(AnyKey::u64_4(payload))
+                Ok(AnyKey::U64(payload))
             }
             5 => {
                 let payload = i8::jaw_read(reader)?;
-                Ok(AnyKey::i8_5(payload))
+                Ok(AnyKey::I8(payload))
             }
             6 => {
                 let payload = i16::jaw_read(reader)?;
-                Ok(AnyKey::i16_6(payload))
+                Ok(AnyKey::I16(payload))
             }
             7 => {
                 let payload = i32::jaw_read(reader)?;
-                Ok(AnyKey::i32_7(payload))
+                Ok(AnyKey::I32(payload))
             }
             8 => {
                 let payload = i64::jaw_read(reader)?;
-                Ok(AnyKey::i64_8(payload))
+                Ok(AnyKey::I64(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for AnyKey: {tag}"))),
         }
@@ -684,39 +692,39 @@ impl JawWrite for AnyKeyDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            AnyKeyDiscriminant::AnyString_0 => {
+            AnyKeyDiscriminant::String => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::u8_1 => {
+            AnyKeyDiscriminant::U8 => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::u16_2 => {
+            AnyKeyDiscriminant::U16 => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::u32_3 => {
+            AnyKeyDiscriminant::U32 => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::u64_4 => {
+            AnyKeyDiscriminant::U64 => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::i8_5 => {
+            AnyKeyDiscriminant::I8 => {
                 (5u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::i16_6 => {
+            AnyKeyDiscriminant::I16 => {
                 (6u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::i32_7 => {
+            AnyKeyDiscriminant::I32 => {
                 (7u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyDiscriminant::i64_8 => {
+            AnyKeyDiscriminant::I64 => {
                 (8u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -727,47 +735,47 @@ impl JawWrite for AnyKey {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            AnyKey::AnyString_0(inner) => {
+            AnyKey::String(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::u8_1(inner) => {
+            AnyKey::U8(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::u16_2(inner) => {
+            AnyKey::U16(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::u32_3(inner) => {
+            AnyKey::U32(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::u64_4(inner) => {
+            AnyKey::U64(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::i8_5(inner) => {
+            AnyKey::I8(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::i16_6(inner) => {
+            AnyKey::I16(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::i32_7(inner) => {
+            AnyKey::I32(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKey::i64_8(inner) => {
+            AnyKey::I64(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -779,47 +787,47 @@ impl<'a> JawWrite for AnyKeyView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            AnyKeyView::AnyStringView_0(inner) => {
+            AnyKeyView::String(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::u8_1(inner) => {
+            AnyKeyView::U8(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::u16_2(inner) => {
+            AnyKeyView::U16(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::u32_3(inner) => {
+            AnyKeyView::U32(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::u64_4(inner) => {
+            AnyKeyView::U64(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::i8_5(inner) => {
+            AnyKeyView::I8(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::i16_6(inner) => {
+            AnyKeyView::I16(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::i32_7(inner) => {
+            AnyKeyView::I32(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyKeyView::i64_8(inner) => {
+            AnyKeyView::I64(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -1178,22 +1186,22 @@ impl JawWrite for BoundingSphere {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConservativeBoundsDiscriminant {
-    AABB_0 = 0,
-    BoundingSphere_1 = 1,
+    AABB = 0,
+    BoundingSphere = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ConservativeBounds {
-    AABB_0(AABB),
-    BoundingSphere_1(BoundingSphere),
+    AABB(AABB),
+    BoundingSphere(BoundingSphere),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ConservativeBoundsView<'a> {
-    AABB_0(&'a AABB),
-    BoundingSphere_1(&'a BoundingSphere),
+    AABB(&'a AABB),
+    BoundingSphere(&'a BoundingSphere),
 }
 
 impl JawRead for ConservativeBoundsDiscriminant {
@@ -1201,8 +1209,8 @@ impl JawRead for ConservativeBoundsDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(ConservativeBoundsDiscriminant::AABB_0),
-            1 => Ok(ConservativeBoundsDiscriminant::BoundingSphere_1),
+            0 => Ok(ConservativeBoundsDiscriminant::AABB),
+            1 => Ok(ConservativeBoundsDiscriminant::BoundingSphere),
             _ => Err(invalid_data(format!(
                 "unknown tag for ConservativeBoundsDiscriminant: {tag}"
             ))),
@@ -1216,11 +1224,11 @@ impl JawRead for ConservativeBounds {
         match tag {
             0 => {
                 let payload = AABB::jaw_read(reader)?;
-                Ok(ConservativeBounds::AABB_0(payload))
+                Ok(ConservativeBounds::AABB(payload))
             }
             1 => {
                 let payload = BoundingSphere::jaw_read(reader)?;
-                Ok(ConservativeBounds::BoundingSphere_1(payload))
+                Ok(ConservativeBounds::BoundingSphere(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for ConservativeBounds: {tag}"
@@ -1232,11 +1240,11 @@ impl JawWrite for ConservativeBoundsDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ConservativeBoundsDiscriminant::AABB_0 => {
+            ConservativeBoundsDiscriminant::AABB => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            ConservativeBoundsDiscriminant::BoundingSphere_1 => {
+            ConservativeBoundsDiscriminant::BoundingSphere => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -1247,12 +1255,12 @@ impl JawWrite for ConservativeBounds {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ConservativeBounds::AABB_0(inner) => {
+            ConservativeBounds::AABB(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ConservativeBounds::BoundingSphere_1(inner) => {
+            ConservativeBounds::BoundingSphere(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -1264,12 +1272,12 @@ impl<'a> JawWrite for ConservativeBoundsView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ConservativeBoundsView::AABB_0(inner) => {
+            ConservativeBoundsView::AABB(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ConservativeBoundsView::BoundingSphere_1(inner) => {
+            ConservativeBoundsView::BoundingSphere(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -1659,6 +1667,49 @@ impl JawRead for LinearRGBA {
     }
 }
 impl JawWrite for LinearRGBA {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct NodeID {
+    pub id: u32,
+}
+impl std::fmt::Debug for NodeID {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let id = unsafe { (&raw const self.id).read_unaligned() };
+        f.debug_struct("NodeID").field("id", &id).finish()
+    }
+}
+impl Clone for NodeID {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for NodeID {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.id } == { other.id };
+    }
+}
+impl Copy for NodeID {}
+unsafe impl bytemuck::Zeroable for NodeID {}
+unsafe impl bytemuck::Pod for NodeID {}
+impl Default for NodeID {
+    fn default() -> Self {
+        <NodeID as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for NodeID {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <NodeID as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for NodeID {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
@@ -2067,67 +2118,67 @@ impl JawWrite for AnAsset {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnyDiscriminant {
-    void_0 = 0,
-    bool_1 = 1,
-    u8_2 = 2,
-    i64_3 = 3,
-    f64_4 = 4,
-    AnyString_5 = 5,
-    AnyArray_6 = 6,
-    AnyMap_7 = 7,
-    AnyBytes_8 = 8,
-    Vec3_9 = 9,
-    Vec4_10 = 10,
-    UnitQuaternion_11 = 11,
-    UUID_12 = 12,
-    ComponentTypeID_13 = 13,
-    AssetTypeID_14 = 14,
-    AnAsset_15 = 15,
-    EntityID_16 = 16,
+    Void = 0,
+    Bool = 1,
+    U8 = 2,
+    I64 = 3,
+    F64 = 4,
+    String = 5,
+    Array = 6,
+    Map = 7,
+    Bytes = 8,
+    Vec3 = 9,
+    Vec4 = 10,
+    UnitQuaternion = 11,
+    UUID = 12,
+    ComponentTypeID = 13,
+    AssetTypeID = 14,
+    AnAsset = 15,
+    EntityID = 16,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Any {
-    void_0,
-    bool_1(bool),
-    u8_2(u8),
-    i64_3(i64),
-    f64_4(f64),
-    AnyString_5(AnyString),
-    AnyArray_6(AnyArray),
-    AnyMap_7(AnyMap),
-    AnyBytes_8(AnyBytes),
-    Vec3_9(Vec3),
-    Vec4_10(Vec4),
-    UnitQuaternion_11(UnitQuaternion),
-    UUID_12(UUID),
-    ComponentTypeID_13(ComponentTypeID),
-    AssetTypeID_14(AssetTypeID),
-    AnAsset_15(AnAsset),
-    EntityID_16(EntityID),
+    Void,
+    Bool(bool),
+    U8(u8),
+    I64(i64),
+    F64(f64),
+    String(AnyString),
+    Array(AnyArray),
+    Map(AnyMap),
+    Bytes(AnyBytes),
+    Vec3(Vec3),
+    Vec4(Vec4),
+    UnitQuaternion(UnitQuaternion),
+    UUID(UUID),
+    ComponentTypeID(ComponentTypeID),
+    AssetTypeID(AssetTypeID),
+    AnAsset(AnAsset),
+    EntityID(EntityID),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnyView<'a> {
-    void_0,
-    bool_1(&'a bool),
-    u8_2(&'a u8),
-    i64_3(&'a i64),
-    f64_4(&'a f64),
-    AnyStringView_5(&'a AnyStringView<'a>),
-    AnyArrayView_6(&'a AnyArrayView<'a>),
-    AnyMapView_7(&'a AnyMapView<'a>),
-    AnyBytesView_8(&'a AnyBytesView<'a>),
-    Vec3_9(&'a Vec3),
-    Vec4_10(&'a Vec4),
-    UnitQuaternion_11(&'a UnitQuaternion),
-    UUID_12(&'a UUID),
-    ComponentTypeID_13(&'a ComponentTypeID),
-    AssetTypeID_14(&'a AssetTypeID),
-    AnAsset_15(&'a AnAsset),
-    EntityID_16(&'a EntityID),
+    Void,
+    Bool(&'a bool),
+    U8(&'a u8),
+    I64(&'a i64),
+    F64(&'a f64),
+    String(&'a AnyStringView<'a>),
+    Array(&'a AnyArrayView<'a>),
+    Map(&'a AnyMapView<'a>),
+    Bytes(&'a AnyBytesView<'a>),
+    Vec3(&'a Vec3),
+    Vec4(&'a Vec4),
+    UnitQuaternion(&'a UnitQuaternion),
+    UUID(&'a UUID),
+    ComponentTypeID(&'a ComponentTypeID),
+    AssetTypeID(&'a AssetTypeID),
+    AnAsset(&'a AnAsset),
+    EntityID(&'a EntityID),
 }
 
 impl JawRead for AnyDiscriminant {
@@ -2135,23 +2186,23 @@ impl JawRead for AnyDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(AnyDiscriminant::void_0),
-            1 => Ok(AnyDiscriminant::bool_1),
-            2 => Ok(AnyDiscriminant::u8_2),
-            3 => Ok(AnyDiscriminant::i64_3),
-            4 => Ok(AnyDiscriminant::f64_4),
-            5 => Ok(AnyDiscriminant::AnyString_5),
-            6 => Ok(AnyDiscriminant::AnyArray_6),
-            7 => Ok(AnyDiscriminant::AnyMap_7),
-            8 => Ok(AnyDiscriminant::AnyBytes_8),
-            9 => Ok(AnyDiscriminant::Vec3_9),
-            10 => Ok(AnyDiscriminant::Vec4_10),
-            11 => Ok(AnyDiscriminant::UnitQuaternion_11),
-            12 => Ok(AnyDiscriminant::UUID_12),
-            13 => Ok(AnyDiscriminant::ComponentTypeID_13),
-            14 => Ok(AnyDiscriminant::AssetTypeID_14),
-            15 => Ok(AnyDiscriminant::AnAsset_15),
-            16 => Ok(AnyDiscriminant::EntityID_16),
+            0 => Ok(AnyDiscriminant::Void),
+            1 => Ok(AnyDiscriminant::Bool),
+            2 => Ok(AnyDiscriminant::U8),
+            3 => Ok(AnyDiscriminant::I64),
+            4 => Ok(AnyDiscriminant::F64),
+            5 => Ok(AnyDiscriminant::String),
+            6 => Ok(AnyDiscriminant::Array),
+            7 => Ok(AnyDiscriminant::Map),
+            8 => Ok(AnyDiscriminant::Bytes),
+            9 => Ok(AnyDiscriminant::Vec3),
+            10 => Ok(AnyDiscriminant::Vec4),
+            11 => Ok(AnyDiscriminant::UnitQuaternion),
+            12 => Ok(AnyDiscriminant::UUID),
+            13 => Ok(AnyDiscriminant::ComponentTypeID),
+            14 => Ok(AnyDiscriminant::AssetTypeID),
+            15 => Ok(AnyDiscriminant::AnAsset),
+            16 => Ok(AnyDiscriminant::EntityID),
             _ => Err(invalid_data(format!(
                 "unknown tag for AnyDiscriminant: {tag}"
             ))),
@@ -2163,70 +2214,70 @@ impl JawRead for Any {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(Any::void_0),
+            0 => Ok(Any::Void),
             1 => {
                 let payload = bool::jaw_read(reader)?;
-                Ok(Any::bool_1(payload))
+                Ok(Any::Bool(payload))
             }
             2 => {
                 let payload = u8::jaw_read(reader)?;
-                Ok(Any::u8_2(payload))
+                Ok(Any::U8(payload))
             }
             3 => {
                 let payload = i64::jaw_read(reader)?;
-                Ok(Any::i64_3(payload))
+                Ok(Any::I64(payload))
             }
             4 => {
                 let payload = f64::jaw_read(reader)?;
-                Ok(Any::f64_4(payload))
+                Ok(Any::F64(payload))
             }
             5 => {
                 let payload = AnyString::jaw_read(reader)?;
-                Ok(Any::AnyString_5(payload))
+                Ok(Any::String(payload))
             }
             6 => {
                 let payload = AnyArray::jaw_read(reader)?;
-                Ok(Any::AnyArray_6(payload))
+                Ok(Any::Array(payload))
             }
             7 => {
                 let payload = AnyMap::jaw_read(reader)?;
-                Ok(Any::AnyMap_7(payload))
+                Ok(Any::Map(payload))
             }
             8 => {
                 let payload = AnyBytes::jaw_read(reader)?;
-                Ok(Any::AnyBytes_8(payload))
+                Ok(Any::Bytes(payload))
             }
             9 => {
                 let payload = Vec3::jaw_read(reader)?;
-                Ok(Any::Vec3_9(payload))
+                Ok(Any::Vec3(payload))
             }
             10 => {
                 let payload = Vec4::jaw_read(reader)?;
-                Ok(Any::Vec4_10(payload))
+                Ok(Any::Vec4(payload))
             }
             11 => {
                 let payload = UnitQuaternion::jaw_read(reader)?;
-                Ok(Any::UnitQuaternion_11(payload))
+                Ok(Any::UnitQuaternion(payload))
             }
             12 => {
                 let payload = UUID::jaw_read(reader)?;
-                Ok(Any::UUID_12(payload))
+                Ok(Any::UUID(payload))
             }
             13 => {
                 let payload = ComponentTypeID::jaw_read(reader)?;
-                Ok(Any::ComponentTypeID_13(payload))
+                Ok(Any::ComponentTypeID(payload))
             }
             14 => {
                 let payload = AssetTypeID::jaw_read(reader)?;
-                Ok(Any::AssetTypeID_14(payload))
+                Ok(Any::AssetTypeID(payload))
             }
             15 => {
                 let payload = AnAsset::jaw_read(reader)?;
-                Ok(Any::AnAsset_15(payload))
+                Ok(Any::AnAsset(payload))
             }
             16 => {
                 let payload = EntityID::jaw_read(reader)?;
-                Ok(Any::EntityID_16(payload))
+                Ok(Any::EntityID(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for Any: {tag}"))),
         }
@@ -2236,71 +2287,71 @@ impl JawWrite for AnyDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            AnyDiscriminant::void_0 => {
+            AnyDiscriminant::Void => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::bool_1 => {
+            AnyDiscriminant::Bool => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::u8_2 => {
+            AnyDiscriminant::U8 => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::i64_3 => {
+            AnyDiscriminant::I64 => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::f64_4 => {
+            AnyDiscriminant::F64 => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AnyString_5 => {
+            AnyDiscriminant::String => {
                 (5u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AnyArray_6 => {
+            AnyDiscriminant::Array => {
                 (6u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AnyMap_7 => {
+            AnyDiscriminant::Map => {
                 (7u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AnyBytes_8 => {
+            AnyDiscriminant::Bytes => {
                 (8u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::Vec3_9 => {
+            AnyDiscriminant::Vec3 => {
                 (9u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::Vec4_10 => {
+            AnyDiscriminant::Vec4 => {
                 (10u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::UnitQuaternion_11 => {
+            AnyDiscriminant::UnitQuaternion => {
                 (11u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::UUID_12 => {
+            AnyDiscriminant::UUID => {
                 (12u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::ComponentTypeID_13 => {
+            AnyDiscriminant::ComponentTypeID => {
                 (13u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AssetTypeID_14 => {
+            AnyDiscriminant::AssetTypeID => {
                 (14u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::AnAsset_15 => {
+            AnyDiscriminant::AnAsset => {
                 (15u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyDiscriminant::EntityID_16 => {
+            AnyDiscriminant::EntityID => {
                 (16u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -2311,86 +2362,86 @@ impl JawWrite for Any {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            Any::void_0 => {
+            Any::Void => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            Any::bool_1(inner) => {
+            Any::Bool(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::u8_2(inner) => {
+            Any::U8(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::i64_3(inner) => {
+            Any::I64(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::f64_4(inner) => {
+            Any::F64(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AnyString_5(inner) => {
+            Any::String(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AnyArray_6(inner) => {
+            Any::Array(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AnyMap_7(inner) => {
+            Any::Map(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AnyBytes_8(inner) => {
+            Any::Bytes(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::Vec3_9(inner) => {
+            Any::Vec3(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::Vec4_10(inner) => {
+            Any::Vec4(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::UnitQuaternion_11(inner) => {
+            Any::UnitQuaternion(inner) => {
                 (11u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::UUID_12(inner) => {
+            Any::UUID(inner) => {
                 (12u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::ComponentTypeID_13(inner) => {
+            Any::ComponentTypeID(inner) => {
                 (13u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AssetTypeID_14(inner) => {
+            Any::AssetTypeID(inner) => {
                 (14u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::AnAsset_15(inner) => {
+            Any::AnAsset(inner) => {
                 (15u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            Any::EntityID_16(inner) => {
+            Any::EntityID(inner) => {
                 (16u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -2402,86 +2453,86 @@ impl<'a> JawWrite for AnyView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            AnyView::void_0 => {
+            AnyView::Void => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::bool_1(inner) => {
+            AnyView::Bool(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::u8_2(inner) => {
+            AnyView::U8(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::i64_3(inner) => {
+            AnyView::I64(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::f64_4(inner) => {
+            AnyView::F64(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AnyStringView_5(inner) => {
+            AnyView::String(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AnyArrayView_6(inner) => {
+            AnyView::Array(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AnyMapView_7(inner) => {
+            AnyView::Map(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AnyBytesView_8(inner) => {
+            AnyView::Bytes(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::Vec3_9(inner) => {
+            AnyView::Vec3(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::Vec4_10(inner) => {
+            AnyView::Vec4(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::UnitQuaternion_11(inner) => {
+            AnyView::UnitQuaternion(inner) => {
                 (11u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::UUID_12(inner) => {
+            AnyView::UUID(inner) => {
                 (12u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::ComponentTypeID_13(inner) => {
+            AnyView::ComponentTypeID(inner) => {
                 (13u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AssetTypeID_14(inner) => {
+            AnyView::AssetTypeID(inner) => {
                 (14u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::AnAsset_15(inner) => {
+            AnyView::AnAsset(inner) => {
                 (15u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            AnyView::EntityID_16(inner) => {
+            AnyView::EntityID(inner) => {
                 (16u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -2815,36 +2866,6 @@ impl<'a> JawWrite for ContentModifyAssetView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct ContentDiscardAsset {
-    pub an_asset: AnAsset,
-}
-#[derive(Debug, PartialEq)]
-pub struct ContentDiscardAssetView {
-    pub an_asset: AnAsset,
-}
-
-impl JawRead for ContentDiscardAsset {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let an_asset = AnAsset::jaw_read(reader)?;
-        Ok(ContentDiscardAsset { an_asset })
-    }
-}
-impl JawWrite for ContentDiscardAsset {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.an_asset.jaw_write(writer)?;
-        Ok(())
-    }
-}
-impl JawWrite for ContentDiscardAssetView {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.an_asset.jaw_write(writer)?;
-        Ok(())
-    }
-}
-#[derive(Debug, Clone, PartialEq)]
 pub struct ContentDeleteAsset {
     pub an_asset: AnAsset,
 }
@@ -2878,37 +2899,34 @@ impl JawWrite for ContentDeleteAssetView {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentMessageDiscriminant {
-    ContentCreateEntities_0 = 0,
-    ContentDeleteEntities_1 = 1,
-    ContentModifyComponents_2 = 2,
-    ContentDeleteComponents_3 = 3,
-    ContentModifyAsset_4 = 4,
-    ContentDiscardAsset_5 = 5,
-    ContentDeleteAsset_6 = 6,
+    CreateEntities = 0,
+    DeleteEntities = 1,
+    ModifyComponents = 2,
+    DeleteComponents = 3,
+    ModifyAsset = 4,
+    DeleteAsset = 5,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ContentMessage {
-    ContentCreateEntities_0(ContentCreateEntities),
-    ContentDeleteEntities_1(ContentDeleteEntities),
-    ContentModifyComponents_2(ContentModifyComponents),
-    ContentDeleteComponents_3(ContentDeleteComponents),
-    ContentModifyAsset_4(ContentModifyAsset),
-    ContentDiscardAsset_5(ContentDiscardAsset),
-    ContentDeleteAsset_6(ContentDeleteAsset),
+    CreateEntities(ContentCreateEntities),
+    DeleteEntities(ContentDeleteEntities),
+    ModifyComponents(ContentModifyComponents),
+    DeleteComponents(ContentDeleteComponents),
+    ModifyAsset(ContentModifyAsset),
+    DeleteAsset(ContentDeleteAsset),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ContentMessageView<'a> {
-    ContentCreateEntitiesView_0(&'a ContentCreateEntitiesView<'a>),
-    ContentDeleteEntitiesView_1(&'a ContentDeleteEntitiesView<'a>),
-    ContentModifyComponentsView_2(&'a ContentModifyComponentsView<'a>),
-    ContentDeleteComponentsView_3(&'a ContentDeleteComponentsView<'a>),
-    ContentModifyAssetView_4(&'a ContentModifyAssetView<'a>),
-    ContentDiscardAssetView_5(&'a ContentDiscardAsset),
-    ContentDeleteAssetView_6(&'a ContentDeleteAsset),
+    CreateEntities(&'a ContentCreateEntitiesView<'a>),
+    DeleteEntities(&'a ContentDeleteEntitiesView<'a>),
+    ModifyComponents(&'a ContentModifyComponentsView<'a>),
+    DeleteComponents(&'a ContentDeleteComponentsView<'a>),
+    ModifyAsset(&'a ContentModifyAssetView<'a>),
+    DeleteAsset(&'a ContentDeleteAsset),
 }
 
 impl JawRead for ContentMessageDiscriminant {
@@ -2916,13 +2934,12 @@ impl JawRead for ContentMessageDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(ContentMessageDiscriminant::ContentCreateEntities_0),
-            1 => Ok(ContentMessageDiscriminant::ContentDeleteEntities_1),
-            2 => Ok(ContentMessageDiscriminant::ContentModifyComponents_2),
-            3 => Ok(ContentMessageDiscriminant::ContentDeleteComponents_3),
-            4 => Ok(ContentMessageDiscriminant::ContentModifyAsset_4),
-            5 => Ok(ContentMessageDiscriminant::ContentDiscardAsset_5),
-            6 => Ok(ContentMessageDiscriminant::ContentDeleteAsset_6),
+            0 => Ok(ContentMessageDiscriminant::CreateEntities),
+            1 => Ok(ContentMessageDiscriminant::DeleteEntities),
+            2 => Ok(ContentMessageDiscriminant::ModifyComponents),
+            3 => Ok(ContentMessageDiscriminant::DeleteComponents),
+            4 => Ok(ContentMessageDiscriminant::ModifyAsset),
+            5 => Ok(ContentMessageDiscriminant::DeleteAsset),
             _ => Err(invalid_data(format!(
                 "unknown tag for ContentMessageDiscriminant: {tag}"
             ))),
@@ -2936,31 +2953,27 @@ impl JawRead for ContentMessage {
         match tag {
             0 => {
                 let payload = ContentCreateEntities::jaw_read(reader)?;
-                Ok(ContentMessage::ContentCreateEntities_0(payload))
+                Ok(ContentMessage::CreateEntities(payload))
             }
             1 => {
                 let payload = ContentDeleteEntities::jaw_read(reader)?;
-                Ok(ContentMessage::ContentDeleteEntities_1(payload))
+                Ok(ContentMessage::DeleteEntities(payload))
             }
             2 => {
                 let payload = ContentModifyComponents::jaw_read(reader)?;
-                Ok(ContentMessage::ContentModifyComponents_2(payload))
+                Ok(ContentMessage::ModifyComponents(payload))
             }
             3 => {
                 let payload = ContentDeleteComponents::jaw_read(reader)?;
-                Ok(ContentMessage::ContentDeleteComponents_3(payload))
+                Ok(ContentMessage::DeleteComponents(payload))
             }
             4 => {
                 let payload = ContentModifyAsset::jaw_read(reader)?;
-                Ok(ContentMessage::ContentModifyAsset_4(payload))
+                Ok(ContentMessage::ModifyAsset(payload))
             }
             5 => {
-                let payload = ContentDiscardAsset::jaw_read(reader)?;
-                Ok(ContentMessage::ContentDiscardAsset_5(payload))
-            }
-            6 => {
                 let payload = ContentDeleteAsset::jaw_read(reader)?;
-                Ok(ContentMessage::ContentDeleteAsset_6(payload))
+                Ok(ContentMessage::DeleteAsset(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for ContentMessage: {tag}"
@@ -2972,32 +2985,28 @@ impl JawWrite for ContentMessageDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ContentMessageDiscriminant::ContentCreateEntities_0 => {
+            ContentMessageDiscriminant::CreateEntities => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageDiscriminant::ContentDeleteEntities_1 => {
+            ContentMessageDiscriminant::DeleteEntities => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageDiscriminant::ContentModifyComponents_2 => {
+            ContentMessageDiscriminant::ModifyComponents => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageDiscriminant::ContentDeleteComponents_3 => {
+            ContentMessageDiscriminant::DeleteComponents => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageDiscriminant::ContentModifyAsset_4 => {
+            ContentMessageDiscriminant::ModifyAsset => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageDiscriminant::ContentDiscardAsset_5 => {
+            ContentMessageDiscriminant::DeleteAsset => {
                 (5u8).jaw_write(writer)?;
-                Ok(())
-            }
-            ContentMessageDiscriminant::ContentDeleteAsset_6 => {
-                (6u8).jaw_write(writer)?;
                 Ok(())
             }
         }
@@ -3007,38 +3016,33 @@ impl JawWrite for ContentMessage {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ContentMessage::ContentCreateEntities_0(inner) => {
+            ContentMessage::CreateEntities(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessage::ContentDeleteEntities_1(inner) => {
+            ContentMessage::DeleteEntities(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessage::ContentModifyComponents_2(inner) => {
+            ContentMessage::ModifyComponents(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessage::ContentDeleteComponents_3(inner) => {
+            ContentMessage::DeleteComponents(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessage::ContentModifyAsset_4(inner) => {
+            ContentMessage::ModifyAsset(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessage::ContentDiscardAsset_5(inner) => {
+            ContentMessage::DeleteAsset(inner) => {
                 (5u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-            ContentMessage::ContentDeleteAsset_6(inner) => {
-                (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
@@ -3049,38 +3053,33 @@ impl<'a> JawWrite for ContentMessageView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ContentMessageView::ContentCreateEntitiesView_0(inner) => {
+            ContentMessageView::CreateEntities(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageView::ContentDeleteEntitiesView_1(inner) => {
+            ContentMessageView::DeleteEntities(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageView::ContentModifyComponentsView_2(inner) => {
+            ContentMessageView::ModifyComponents(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageView::ContentDeleteComponentsView_3(inner) => {
+            ContentMessageView::DeleteComponents(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageView::ContentModifyAssetView_4(inner) => {
+            ContentMessageView::ModifyAsset(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ContentMessageView::ContentDiscardAssetView_5(inner) => {
+            ContentMessageView::DeleteAsset(inner) => {
                 (5u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-            ContentMessageView::ContentDeleteAssetView_6(inner) => {
-                (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
@@ -7036,22 +7035,22 @@ impl JawWrite for PBRMaterialExtendedFeatures {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaybePBRMaterialExtendedFeaturesDiscriminant {
-    void_0 = 0,
-    PBRMaterialExtendedFeatures_1 = 1,
+    BaseOnly = 0,
+    Extended = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum MaybePBRMaterialExtendedFeatures {
-    void_0,
-    PBRMaterialExtendedFeatures_1(PBRMaterialExtendedFeatures),
+    BaseOnly,
+    Extended(PBRMaterialExtendedFeatures),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MaybePBRMaterialExtendedFeaturesView<'a> {
-    void_0,
-    PBRMaterialExtendedFeatures_1(&'a PBRMaterialExtendedFeatures),
+    BaseOnly,
+    Extended(&'a PBRMaterialExtendedFeatures),
 }
 
 impl JawRead for MaybePBRMaterialExtendedFeaturesDiscriminant {
@@ -7059,8 +7058,8 @@ impl JawRead for MaybePBRMaterialExtendedFeaturesDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybePBRMaterialExtendedFeaturesDiscriminant::void_0),
-            1 => Ok(MaybePBRMaterialExtendedFeaturesDiscriminant::PBRMaterialExtendedFeatures_1),
+            0 => Ok(MaybePBRMaterialExtendedFeaturesDiscriminant::BaseOnly),
+            1 => Ok(MaybePBRMaterialExtendedFeaturesDiscriminant::Extended),
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybePBRMaterialExtendedFeaturesDiscriminant: {tag}"
             ))),
@@ -7072,10 +7071,10 @@ impl JawRead for MaybePBRMaterialExtendedFeatures {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybePBRMaterialExtendedFeatures::void_0),
+            0 => Ok(MaybePBRMaterialExtendedFeatures::BaseOnly),
             1 => {
                 let payload = PBRMaterialExtendedFeatures::jaw_read(reader)?;
-                Ok(MaybePBRMaterialExtendedFeatures::PBRMaterialExtendedFeatures_1(payload))
+                Ok(MaybePBRMaterialExtendedFeatures::Extended(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybePBRMaterialExtendedFeatures: {tag}"
@@ -7087,11 +7086,11 @@ impl JawWrite for MaybePBRMaterialExtendedFeaturesDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtendedFeaturesDiscriminant::void_0 => {
+            MaybePBRMaterialExtendedFeaturesDiscriminant::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtendedFeaturesDiscriminant::PBRMaterialExtendedFeatures_1 => {
+            MaybePBRMaterialExtendedFeaturesDiscriminant::Extended => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -7102,11 +7101,11 @@ impl JawWrite for MaybePBRMaterialExtendedFeatures {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtendedFeatures::void_0 => {
+            MaybePBRMaterialExtendedFeatures::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtendedFeatures::PBRMaterialExtendedFeatures_1(inner) => {
+            MaybePBRMaterialExtendedFeatures::Extended(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -7118,11 +7117,11 @@ impl<'a> JawWrite for MaybePBRMaterialExtendedFeaturesView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtendedFeaturesView::void_0 => {
+            MaybePBRMaterialExtendedFeaturesView::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtendedFeaturesView::PBRMaterialExtendedFeatures_1(inner) => {
+            MaybePBRMaterialExtendedFeaturesView::Extended(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -7739,22 +7738,22 @@ impl JawWrite for ExtendedMaterial {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaybePBRMaterialExtendedDiscriminant {
-    void_0 = 0,
-    ExtendedMaterial_1 = 1,
+    BaseOnly = 0,
+    Extended = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum MaybePBRMaterialExtended {
-    void_0,
-    ExtendedMaterial_1(ExtendedMaterial),
+    BaseOnly,
+    Extended(ExtendedMaterial),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MaybePBRMaterialExtendedView<'a> {
-    void_0,
-    ExtendedMaterial_1(&'a ExtendedMaterial),
+    BaseOnly,
+    Extended(&'a ExtendedMaterial),
 }
 
 impl JawRead for MaybePBRMaterialExtendedDiscriminant {
@@ -7762,8 +7761,8 @@ impl JawRead for MaybePBRMaterialExtendedDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybePBRMaterialExtendedDiscriminant::void_0),
-            1 => Ok(MaybePBRMaterialExtendedDiscriminant::ExtendedMaterial_1),
+            0 => Ok(MaybePBRMaterialExtendedDiscriminant::BaseOnly),
+            1 => Ok(MaybePBRMaterialExtendedDiscriminant::Extended),
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybePBRMaterialExtendedDiscriminant: {tag}"
             ))),
@@ -7775,10 +7774,10 @@ impl JawRead for MaybePBRMaterialExtended {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybePBRMaterialExtended::void_0),
+            0 => Ok(MaybePBRMaterialExtended::BaseOnly),
             1 => {
                 let payload = ExtendedMaterial::jaw_read(reader)?;
-                Ok(MaybePBRMaterialExtended::ExtendedMaterial_1(payload))
+                Ok(MaybePBRMaterialExtended::Extended(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybePBRMaterialExtended: {tag}"
@@ -7790,11 +7789,11 @@ impl JawWrite for MaybePBRMaterialExtendedDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtendedDiscriminant::void_0 => {
+            MaybePBRMaterialExtendedDiscriminant::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtendedDiscriminant::ExtendedMaterial_1 => {
+            MaybePBRMaterialExtendedDiscriminant::Extended => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -7805,11 +7804,11 @@ impl JawWrite for MaybePBRMaterialExtended {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtended::void_0 => {
+            MaybePBRMaterialExtended::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtended::ExtendedMaterial_1(inner) => {
+            MaybePBRMaterialExtended::Extended(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -7821,11 +7820,11 @@ impl<'a> JawWrite for MaybePBRMaterialExtendedView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybePBRMaterialExtendedView::void_0 => {
+            MaybePBRMaterialExtendedView::BaseOnly => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybePBRMaterialExtendedView::ExtendedMaterial_1(inner) => {
+            MaybePBRMaterialExtendedView::Extended(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -9237,22 +9236,22 @@ impl JawWrite for AxisRotationConstraint {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RotationConstraintDiscriminant {
-    void_0 = 0,
-    AxisRotationConstraint_1 = 1,
+    Unrestricted = 0,
+    Axis = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum RotationConstraint {
-    void_0,
-    AxisRotationConstraint_1(AxisRotationConstraint),
+    Unrestricted,
+    Axis(AxisRotationConstraint),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RotationConstraintView<'a> {
-    void_0,
-    AxisRotationConstraint_1(&'a AxisRotationConstraint),
+    Unrestricted,
+    Axis(&'a AxisRotationConstraint),
 }
 
 impl JawRead for RotationConstraintDiscriminant {
@@ -9260,8 +9259,8 @@ impl JawRead for RotationConstraintDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(RotationConstraintDiscriminant::void_0),
-            1 => Ok(RotationConstraintDiscriminant::AxisRotationConstraint_1),
+            0 => Ok(RotationConstraintDiscriminant::Unrestricted),
+            1 => Ok(RotationConstraintDiscriminant::Axis),
             _ => Err(invalid_data(format!(
                 "unknown tag for RotationConstraintDiscriminant: {tag}"
             ))),
@@ -9273,10 +9272,10 @@ impl JawRead for RotationConstraint {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(RotationConstraint::void_0),
+            0 => Ok(RotationConstraint::Unrestricted),
             1 => {
                 let payload = AxisRotationConstraint::jaw_read(reader)?;
-                Ok(RotationConstraint::AxisRotationConstraint_1(payload))
+                Ok(RotationConstraint::Axis(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for RotationConstraint: {tag}"
@@ -9288,11 +9287,11 @@ impl JawWrite for RotationConstraintDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RotationConstraintDiscriminant::void_0 => {
+            RotationConstraintDiscriminant::Unrestricted => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RotationConstraintDiscriminant::AxisRotationConstraint_1 => {
+            RotationConstraintDiscriminant::Axis => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -9303,11 +9302,11 @@ impl JawWrite for RotationConstraint {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RotationConstraint::void_0 => {
+            RotationConstraint::Unrestricted => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RotationConstraint::AxisRotationConstraint_1(inner) => {
+            RotationConstraint::Axis(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -9319,11 +9318,11 @@ impl<'a> JawWrite for RotationConstraintView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RotationConstraintView::void_0 => {
+            RotationConstraintView::Unrestricted => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RotationConstraintView::AxisRotationConstraint_1(inner) => {
+            RotationConstraintView::Axis(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -10201,22 +10200,22 @@ impl<'a> JawWrite for ParamTextStringView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamValueDiscriminant {
-    i64_0 = 0,
-    f64_1 = 1,
+    I64 = 0,
+    F64 = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParamValue {
-    i64_0(i64),
-    f64_1(f64),
+    I64(i64),
+    F64(f64),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ParamValueView<'a> {
-    i64_0(&'a i64),
-    f64_1(&'a f64),
+    I64(&'a i64),
+    F64(&'a f64),
 }
 
 impl JawRead for ParamValueDiscriminant {
@@ -10224,8 +10223,8 @@ impl JawRead for ParamValueDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(ParamValueDiscriminant::i64_0),
-            1 => Ok(ParamValueDiscriminant::f64_1),
+            0 => Ok(ParamValueDiscriminant::I64),
+            1 => Ok(ParamValueDiscriminant::F64),
             _ => Err(invalid_data(format!(
                 "unknown tag for ParamValueDiscriminant: {tag}"
             ))),
@@ -10239,11 +10238,11 @@ impl JawRead for ParamValue {
         match tag {
             0 => {
                 let payload = i64::jaw_read(reader)?;
-                Ok(ParamValue::i64_0(payload))
+                Ok(ParamValue::I64(payload))
             }
             1 => {
                 let payload = f64::jaw_read(reader)?;
-                Ok(ParamValue::f64_1(payload))
+                Ok(ParamValue::F64(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for ParamValue: {tag}"))),
         }
@@ -10253,11 +10252,11 @@ impl JawWrite for ParamValueDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamValueDiscriminant::i64_0 => {
+            ParamValueDiscriminant::I64 => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamValueDiscriminant::f64_1 => {
+            ParamValueDiscriminant::F64 => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -10268,12 +10267,12 @@ impl JawWrite for ParamValue {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamValue::i64_0(inner) => {
+            ParamValue::I64(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamValue::f64_1(inner) => {
+            ParamValue::F64(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -10285,12 +10284,12 @@ impl<'a> JawWrite for ParamValueView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamValueView::i64_0(inner) => {
+            ParamValueView::I64(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamValueView::f64_1(inner) => {
+            ParamValueView::F64(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -10916,25 +10915,25 @@ impl JawWrite for SelectKind {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaybeParamValueDiscriminant {
-    void_0 = 0,
-    i64_1 = 1,
-    f64_2 = 2,
+    Absent = 0,
+    I64 = 1,
+    F64 = 2,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum MaybeParamValue {
-    void_0,
-    i64_1(i64),
-    f64_2(f64),
+    Absent,
+    I64(i64),
+    F64(f64),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MaybeParamValueView<'a> {
-    void_0,
-    i64_1(&'a i64),
-    f64_2(&'a f64),
+    Absent,
+    I64(&'a i64),
+    F64(&'a f64),
 }
 
 impl JawRead for MaybeParamValueDiscriminant {
@@ -10942,9 +10941,9 @@ impl JawRead for MaybeParamValueDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybeParamValueDiscriminant::void_0),
-            1 => Ok(MaybeParamValueDiscriminant::i64_1),
-            2 => Ok(MaybeParamValueDiscriminant::f64_2),
+            0 => Ok(MaybeParamValueDiscriminant::Absent),
+            1 => Ok(MaybeParamValueDiscriminant::I64),
+            2 => Ok(MaybeParamValueDiscriminant::F64),
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybeParamValueDiscriminant: {tag}"
             ))),
@@ -10956,14 +10955,14 @@ impl JawRead for MaybeParamValue {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(MaybeParamValue::void_0),
+            0 => Ok(MaybeParamValue::Absent),
             1 => {
                 let payload = i64::jaw_read(reader)?;
-                Ok(MaybeParamValue::i64_1(payload))
+                Ok(MaybeParamValue::I64(payload))
             }
             2 => {
                 let payload = f64::jaw_read(reader)?;
-                Ok(MaybeParamValue::f64_2(payload))
+                Ok(MaybeParamValue::F64(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for MaybeParamValue: {tag}"
@@ -10975,15 +10974,15 @@ impl JawWrite for MaybeParamValueDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybeParamValueDiscriminant::void_0 => {
+            MaybeParamValueDiscriminant::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValueDiscriminant::i64_1 => {
+            MaybeParamValueDiscriminant::I64 => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValueDiscriminant::f64_2 => {
+            MaybeParamValueDiscriminant::F64 => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -10994,16 +10993,16 @@ impl JawWrite for MaybeParamValue {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybeParamValue::void_0 => {
+            MaybeParamValue::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValue::i64_1(inner) => {
+            MaybeParamValue::I64(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValue::f64_2(inner) => {
+            MaybeParamValue::F64(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -11015,16 +11014,16 @@ impl<'a> JawWrite for MaybeParamValueView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MaybeParamValueView::void_0 => {
+            MaybeParamValueView::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValueView::i64_1(inner) => {
+            MaybeParamValueView::I64(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MaybeParamValueView::f64_2(inner) => {
+            MaybeParamValueView::F64(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -11729,49 +11728,49 @@ impl JawWrite for ProgressStateView {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamStateComponentDiscriminant {
-    LabelState_0 = 0,
-    ModesState_1 = 1,
-    ToggleState_2 = 2,
-    ButtonState_3 = 3,
-    RangeState_4 = 4,
-    NumberState_5 = 5,
-    DateTimeState_6 = 6,
-    SelectState_7 = 7,
-    ListState_8 = 8,
-    ContainerState_9 = 9,
-    ProgressState_10 = 10,
+    Label = 0,
+    Modes = 1,
+    Toggle = 2,
+    Button = 3,
+    Range = 4,
+    Number = 5,
+    DateTime = 6,
+    Select = 7,
+    List = 8,
+    Container = 9,
+    Progress = 10,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParamStateComponent {
-    LabelState_0(LabelState),
-    ModesState_1(ModesState),
-    ToggleState_2(ToggleState),
-    ButtonState_3(ButtonState),
-    RangeState_4(RangeState),
-    NumberState_5(NumberState),
-    DateTimeState_6(DateTimeState),
-    SelectState_7(SelectState),
-    ListState_8(ListState),
-    ContainerState_9(ContainerState),
-    ProgressState_10(ProgressState),
+    Label(LabelState),
+    Modes(ModesState),
+    Toggle(ToggleState),
+    Button(ButtonState),
+    Range(RangeState),
+    Number(NumberState),
+    DateTime(DateTimeState),
+    Select(SelectState),
+    List(ListState),
+    Container(ContainerState),
+    Progress(ProgressState),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ParamStateComponentView<'a> {
-    LabelStateView_0(&'a LabelState),
-    ModesStateView_1(&'a ModesState),
-    ToggleStateView_2(&'a ToggleState),
-    ButtonStateView_3(&'a ButtonState),
-    RangeStateView_4(&'a RangeState),
-    NumberStateView_5(&'a NumberState),
-    DateTimeStateView_6(&'a DateTimeStateView<'a>),
-    SelectStateView_7(&'a SelectState),
-    ListStateView_8(&'a ListStateView<'a>),
-    ContainerStateView_9(&'a ContainerState),
-    ProgressStateView_10(&'a ProgressState),
+    Label(&'a LabelState),
+    Modes(&'a ModesState),
+    Toggle(&'a ToggleState),
+    Button(&'a ButtonState),
+    Range(&'a RangeState),
+    Number(&'a NumberState),
+    DateTime(&'a DateTimeStateView<'a>),
+    Select(&'a SelectState),
+    List(&'a ListStateView<'a>),
+    Container(&'a ContainerState),
+    Progress(&'a ProgressState),
 }
 
 impl JawRead for ParamStateComponentDiscriminant {
@@ -11779,17 +11778,17 @@ impl JawRead for ParamStateComponentDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(ParamStateComponentDiscriminant::LabelState_0),
-            1 => Ok(ParamStateComponentDiscriminant::ModesState_1),
-            2 => Ok(ParamStateComponentDiscriminant::ToggleState_2),
-            3 => Ok(ParamStateComponentDiscriminant::ButtonState_3),
-            4 => Ok(ParamStateComponentDiscriminant::RangeState_4),
-            5 => Ok(ParamStateComponentDiscriminant::NumberState_5),
-            6 => Ok(ParamStateComponentDiscriminant::DateTimeState_6),
-            7 => Ok(ParamStateComponentDiscriminant::SelectState_7),
-            8 => Ok(ParamStateComponentDiscriminant::ListState_8),
-            9 => Ok(ParamStateComponentDiscriminant::ContainerState_9),
-            10 => Ok(ParamStateComponentDiscriminant::ProgressState_10),
+            0 => Ok(ParamStateComponentDiscriminant::Label),
+            1 => Ok(ParamStateComponentDiscriminant::Modes),
+            2 => Ok(ParamStateComponentDiscriminant::Toggle),
+            3 => Ok(ParamStateComponentDiscriminant::Button),
+            4 => Ok(ParamStateComponentDiscriminant::Range),
+            5 => Ok(ParamStateComponentDiscriminant::Number),
+            6 => Ok(ParamStateComponentDiscriminant::DateTime),
+            7 => Ok(ParamStateComponentDiscriminant::Select),
+            8 => Ok(ParamStateComponentDiscriminant::List),
+            9 => Ok(ParamStateComponentDiscriminant::Container),
+            10 => Ok(ParamStateComponentDiscriminant::Progress),
             _ => Err(invalid_data(format!(
                 "unknown tag for ParamStateComponentDiscriminant: {tag}"
             ))),
@@ -11803,47 +11802,47 @@ impl JawRead for ParamStateComponent {
         match tag {
             0 => {
                 let payload = LabelState::jaw_read(reader)?;
-                Ok(ParamStateComponent::LabelState_0(payload))
+                Ok(ParamStateComponent::Label(payload))
             }
             1 => {
                 let payload = ModesState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ModesState_1(payload))
+                Ok(ParamStateComponent::Modes(payload))
             }
             2 => {
                 let payload = ToggleState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ToggleState_2(payload))
+                Ok(ParamStateComponent::Toggle(payload))
             }
             3 => {
                 let payload = ButtonState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ButtonState_3(payload))
+                Ok(ParamStateComponent::Button(payload))
             }
             4 => {
                 let payload = RangeState::jaw_read(reader)?;
-                Ok(ParamStateComponent::RangeState_4(payload))
+                Ok(ParamStateComponent::Range(payload))
             }
             5 => {
                 let payload = NumberState::jaw_read(reader)?;
-                Ok(ParamStateComponent::NumberState_5(payload))
+                Ok(ParamStateComponent::Number(payload))
             }
             6 => {
                 let payload = DateTimeState::jaw_read(reader)?;
-                Ok(ParamStateComponent::DateTimeState_6(payload))
+                Ok(ParamStateComponent::DateTime(payload))
             }
             7 => {
                 let payload = SelectState::jaw_read(reader)?;
-                Ok(ParamStateComponent::SelectState_7(payload))
+                Ok(ParamStateComponent::Select(payload))
             }
             8 => {
                 let payload = ListState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ListState_8(payload))
+                Ok(ParamStateComponent::List(payload))
             }
             9 => {
                 let payload = ContainerState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ContainerState_9(payload))
+                Ok(ParamStateComponent::Container(payload))
             }
             10 => {
                 let payload = ProgressState::jaw_read(reader)?;
-                Ok(ParamStateComponent::ProgressState_10(payload))
+                Ok(ParamStateComponent::Progress(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for ParamStateComponent: {tag}"
@@ -11855,47 +11854,47 @@ impl JawWrite for ParamStateComponentDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamStateComponentDiscriminant::LabelState_0 => {
+            ParamStateComponentDiscriminant::Label => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ModesState_1 => {
+            ParamStateComponentDiscriminant::Modes => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ToggleState_2 => {
+            ParamStateComponentDiscriminant::Toggle => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ButtonState_3 => {
+            ParamStateComponentDiscriminant::Button => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::RangeState_4 => {
+            ParamStateComponentDiscriminant::Range => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::NumberState_5 => {
+            ParamStateComponentDiscriminant::Number => {
                 (5u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::DateTimeState_6 => {
+            ParamStateComponentDiscriminant::DateTime => {
                 (6u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::SelectState_7 => {
+            ParamStateComponentDiscriminant::Select => {
                 (7u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ListState_8 => {
+            ParamStateComponentDiscriminant::List => {
                 (8u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ContainerState_9 => {
+            ParamStateComponentDiscriminant::Container => {
                 (9u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentDiscriminant::ProgressState_10 => {
+            ParamStateComponentDiscriminant::Progress => {
                 (10u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -11906,57 +11905,57 @@ impl JawWrite for ParamStateComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamStateComponent::LabelState_0(inner) => {
+            ParamStateComponent::Label(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ModesState_1(inner) => {
+            ParamStateComponent::Modes(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ToggleState_2(inner) => {
+            ParamStateComponent::Toggle(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ButtonState_3(inner) => {
+            ParamStateComponent::Button(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::RangeState_4(inner) => {
+            ParamStateComponent::Range(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::NumberState_5(inner) => {
+            ParamStateComponent::Number(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::DateTimeState_6(inner) => {
+            ParamStateComponent::DateTime(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::SelectState_7(inner) => {
+            ParamStateComponent::Select(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ListState_8(inner) => {
+            ParamStateComponent::List(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ContainerState_9(inner) => {
+            ParamStateComponent::Container(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponent::ProgressState_10(inner) => {
+            ParamStateComponent::Progress(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -11968,57 +11967,57 @@ impl<'a> JawWrite for ParamStateComponentView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamStateComponentView::LabelStateView_0(inner) => {
+            ParamStateComponentView::Label(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ModesStateView_1(inner) => {
+            ParamStateComponentView::Modes(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ToggleStateView_2(inner) => {
+            ParamStateComponentView::Toggle(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ButtonStateView_3(inner) => {
+            ParamStateComponentView::Button(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::RangeStateView_4(inner) => {
+            ParamStateComponentView::Range(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::NumberStateView_5(inner) => {
+            ParamStateComponentView::Number(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::DateTimeStateView_6(inner) => {
+            ParamStateComponentView::DateTime(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::SelectStateView_7(inner) => {
+            ParamStateComponentView::Select(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ListStateView_8(inner) => {
+            ParamStateComponentView::List(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ContainerStateView_9(inner) => {
+            ParamStateComponentView::Container(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamStateComponentView::ProgressStateView_10(inner) => {
+            ParamStateComponentView::Progress(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -12069,6 +12068,81 @@ impl JawWrite for ChildOfComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct ProposalTargetComponent {
+    pub target: EntityID,
+}
+impl std::fmt::Debug for ProposalTargetComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let target = unsafe { (&raw const self.target).read_unaligned() };
+        f.debug_struct("ProposalTargetComponent")
+            .field("target", &target)
+            .finish()
+    }
+}
+impl Clone for ProposalTargetComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for ProposalTargetComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.target } == { other.target };
+    }
+}
+impl Copy for ProposalTargetComponent {}
+unsafe impl bytemuck::Zeroable for ProposalTargetComponent {}
+unsafe impl bytemuck::Pod for ProposalTargetComponent {}
+impl Default for ProposalTargetComponent {
+    fn default() -> Self {
+        <ProposalTargetComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for ProposalTargetComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <ProposalTargetComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for ProposalTargetComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParameterValueProposalComponent {
+    pub value: ParamStateComponent,
+}
+#[derive(Debug, PartialEq)]
+pub struct ParameterValueProposalComponentView<'a> {
+    pub value: ParamStateComponentView<'a>,
+}
+
+impl JawRead for ParameterValueProposalComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let value = ParamStateComponent::jaw_read(reader)?;
+        Ok(ParameterValueProposalComponent { value })
+    }
+}
+impl JawWrite for ParameterValueProposalComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for ParameterValueProposalComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.value.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -12259,6 +12333,134 @@ impl JawWrite for IsSelectedComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectionProposalValueDiscriminant {
+    Clear = 0,
+    Selected = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum SelectionProposalValue {
+    Clear,
+    Selected(IsSelectedComponent),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SelectionProposalValueView<'a> {
+    Clear,
+    Selected(&'a IsSelectedComponent),
+}
+
+impl JawRead for SelectionProposalValueDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(SelectionProposalValueDiscriminant::Clear),
+            1 => Ok(SelectionProposalValueDiscriminant::Selected),
+            _ => Err(invalid_data(format!(
+                "unknown tag for SelectionProposalValueDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for SelectionProposalValue {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(SelectionProposalValue::Clear),
+            1 => {
+                let payload = IsSelectedComponent::jaw_read(reader)?;
+                Ok(SelectionProposalValue::Selected(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for SelectionProposalValue: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for SelectionProposalValueDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            SelectionProposalValueDiscriminant::Clear => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            SelectionProposalValueDiscriminant::Selected => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for SelectionProposalValue {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            SelectionProposalValue::Clear => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            SelectionProposalValue::Selected(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for SelectionProposalValueView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            SelectionProposalValueView::Clear => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            SelectionProposalValueView::Selected(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct SelectionProposalComponent {
+    pub value: SelectionProposalValue,
+}
+#[derive(Debug, PartialEq)]
+pub struct SelectionProposalComponentView {
+    pub value: SelectionProposalValue,
+}
+
+impl JawRead for SelectionProposalComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let value = SelectionProposalValue::jaw_read(reader)?;
+        Ok(SelectionProposalComponent { value })
+    }
+}
+impl JawWrite for SelectionProposalComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl JawWrite for SelectionProposalComponentView {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.value.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -12611,22 +12813,22 @@ impl<'a> JawWrite for RPCResultHintView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RPCStreamResultHintDiscriminant {
-    void_0 = 0,
-    RPCResultHint_1 = 1,
+    Absent = 0,
+    Present = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum RPCStreamResultHint {
-    void_0,
-    RPCResultHint_1(RPCResultHint),
+    Absent,
+    Present(RPCResultHint),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RPCStreamResultHintView<'a> {
-    void_0,
-    RPCResultHintView_1(&'a RPCResultHintView<'a>),
+    Absent,
+    Present(&'a RPCResultHintView<'a>),
 }
 
 impl JawRead for RPCStreamResultHintDiscriminant {
@@ -12634,8 +12836,8 @@ impl JawRead for RPCStreamResultHintDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(RPCStreamResultHintDiscriminant::void_0),
-            1 => Ok(RPCStreamResultHintDiscriminant::RPCResultHint_1),
+            0 => Ok(RPCStreamResultHintDiscriminant::Absent),
+            1 => Ok(RPCStreamResultHintDiscriminant::Present),
             _ => Err(invalid_data(format!(
                 "unknown tag for RPCStreamResultHintDiscriminant: {tag}"
             ))),
@@ -12647,10 +12849,10 @@ impl JawRead for RPCStreamResultHint {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(RPCStreamResultHint::void_0),
+            0 => Ok(RPCStreamResultHint::Absent),
             1 => {
                 let payload = RPCResultHint::jaw_read(reader)?;
-                Ok(RPCStreamResultHint::RPCResultHint_1(payload))
+                Ok(RPCStreamResultHint::Present(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for RPCStreamResultHint: {tag}"
@@ -12662,11 +12864,11 @@ impl JawWrite for RPCStreamResultHintDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCStreamResultHintDiscriminant::void_0 => {
+            RPCStreamResultHintDiscriminant::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RPCStreamResultHintDiscriminant::RPCResultHint_1 => {
+            RPCStreamResultHintDiscriminant::Present => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -12677,11 +12879,11 @@ impl JawWrite for RPCStreamResultHint {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCStreamResultHint::void_0 => {
+            RPCStreamResultHint::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RPCStreamResultHint::RPCResultHint_1(inner) => {
+            RPCStreamResultHint::Present(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -12693,11 +12895,11 @@ impl<'a> JawWrite for RPCStreamResultHintView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCStreamResultHintView::void_0 => {
+            RPCStreamResultHintView::Absent => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RPCStreamResultHintView::RPCResultHintView_1(inner) => {
+            RPCStreamResultHintView::Present(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -13489,45 +13691,45 @@ impl<'a> JawWrite for TextComponentView<'a> {
     }
 }
 #[repr(C, packed(1))]
-pub struct TimeSyncComponent {
-    pub last: f64,
+pub struct SessionTimeComponent {
+    pub session_time: f64,
 }
-impl std::fmt::Debug for TimeSyncComponent {
+impl std::fmt::Debug for SessionTimeComponent {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let last = unsafe { (&raw const self.last).read_unaligned() };
-        f.debug_struct("TimeSyncComponent")
-            .field("last", &last)
+        let session_time = unsafe { (&raw const self.session_time).read_unaligned() };
+        f.debug_struct("SessionTimeComponent")
+            .field("session_time", &session_time)
             .finish()
     }
 }
-impl Clone for TimeSyncComponent {
+impl Clone for SessionTimeComponent {
     fn clone(&self) -> Self {
         *bytemuck::from_bytes(bytemuck::bytes_of(self))
     }
 }
-impl PartialEq for TimeSyncComponent {
+impl PartialEq for SessionTimeComponent {
     fn eq(&self, other: &Self) -> bool {
-        return { self.last } == { other.last };
+        return { self.session_time } == { other.session_time };
     }
 }
-impl Copy for TimeSyncComponent {}
-unsafe impl bytemuck::Zeroable for TimeSyncComponent {}
-unsafe impl bytemuck::Pod for TimeSyncComponent {}
-impl Default for TimeSyncComponent {
+impl Copy for SessionTimeComponent {}
+unsafe impl bytemuck::Zeroable for SessionTimeComponent {}
+unsafe impl bytemuck::Pod for SessionTimeComponent {}
+impl Default for SessionTimeComponent {
     fn default() -> Self {
-        <TimeSyncComponent as bytemuck::Zeroable>::zeroed()
+        <SessionTimeComponent as bytemuck::Zeroable>::zeroed()
     }
 }
 
-impl JawRead for TimeSyncComponent {
+impl JawRead for SessionTimeComponent {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut tmp = <TimeSyncComponent as bytemuck::Zeroable>::zeroed();
+        let mut tmp = <SessionTimeComponent as bytemuck::Zeroable>::zeroed();
         reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
         Ok(tmp)
     }
 }
-impl JawWrite for TimeSyncComponent {
+impl JawWrite for SessionTimeComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
@@ -13581,6 +13783,51 @@ impl JawRead for TransformComponent {
     }
 }
 impl JawWrite for TransformComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct TransformProposalComponent {
+    pub value: TransformComponent,
+}
+impl std::fmt::Debug for TransformProposalComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let value = unsafe { (&raw const self.value).read_unaligned() };
+        f.debug_struct("TransformProposalComponent")
+            .field("value", &value)
+            .finish()
+    }
+}
+impl Clone for TransformProposalComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for TransformProposalComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.value } == { other.value };
+    }
+}
+impl Copy for TransformProposalComponent {}
+unsafe impl bytemuck::Zeroable for TransformProposalComponent {}
+unsafe impl bytemuck::Pod for TransformProposalComponent {}
+impl Default for TransformProposalComponent {
+    fn default() -> Self {
+        <TransformProposalComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for TransformProposalComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <TransformProposalComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for TransformProposalComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
@@ -13962,22 +14209,22 @@ impl<'a> JawWrite for EventInteractionActionView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InteractionActionDiscriminant {
-    RPCInteractionAction_0 = 0,
-    EventInteractionAction_1 = 1,
+    RPC = 0,
+    Event = 1,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum InteractionAction {
-    RPCInteractionAction_0(RPCInteractionAction),
-    EventInteractionAction_1(EventInteractionAction),
+    RPC(RPCInteractionAction),
+    Event(EventInteractionAction),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum InteractionActionView<'a> {
-    RPCInteractionActionView_0(&'a RPCInteractionActionView<'a>),
-    EventInteractionActionView_1(&'a EventInteractionActionView<'a>),
+    RPC(&'a RPCInteractionActionView<'a>),
+    Event(&'a EventInteractionActionView<'a>),
 }
 
 impl JawRead for InteractionActionDiscriminant {
@@ -13985,8 +14232,8 @@ impl JawRead for InteractionActionDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(InteractionActionDiscriminant::RPCInteractionAction_0),
-            1 => Ok(InteractionActionDiscriminant::EventInteractionAction_1),
+            0 => Ok(InteractionActionDiscriminant::RPC),
+            1 => Ok(InteractionActionDiscriminant::Event),
             _ => Err(invalid_data(format!(
                 "unknown tag for InteractionActionDiscriminant: {tag}"
             ))),
@@ -14000,11 +14247,11 @@ impl JawRead for InteractionAction {
         match tag {
             0 => {
                 let payload = RPCInteractionAction::jaw_read(reader)?;
-                Ok(InteractionAction::RPCInteractionAction_0(payload))
+                Ok(InteractionAction::RPC(payload))
             }
             1 => {
                 let payload = EventInteractionAction::jaw_read(reader)?;
-                Ok(InteractionAction::EventInteractionAction_1(payload))
+                Ok(InteractionAction::Event(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for InteractionAction: {tag}"
@@ -14016,11 +14263,11 @@ impl JawWrite for InteractionActionDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            InteractionActionDiscriminant::RPCInteractionAction_0 => {
+            InteractionActionDiscriminant::RPC => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            InteractionActionDiscriminant::EventInteractionAction_1 => {
+            InteractionActionDiscriminant::Event => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -14031,12 +14278,12 @@ impl JawWrite for InteractionAction {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            InteractionAction::RPCInteractionAction_0(inner) => {
+            InteractionAction::RPC(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            InteractionAction::EventInteractionAction_1(inner) => {
+            InteractionAction::Event(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -14048,12 +14295,12 @@ impl<'a> JawWrite for InteractionActionView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            InteractionActionView::RPCInteractionActionView_0(inner) => {
+            InteractionActionView::RPC(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            InteractionActionView::EventInteractionActionView_1(inner) => {
+            InteractionActionView::Event(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -14103,49 +14350,49 @@ impl<'a> JawWrite for ButtonDefinitionView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamDefinitionComponentDiscriminant {
-    LabelDefinition_0 = 0,
-    ModesDefinition_1 = 1,
-    ToggleDefinition_2 = 2,
-    ButtonDefinition_3 = 3,
-    RangeDefinition_4 = 4,
-    NumberDefinition_5 = 5,
-    DateTimeDefinition_6 = 6,
-    SelectDefinition_7 = 7,
-    ListDefinition_8 = 8,
-    ContainerDefinition_9 = 9,
-    ProgressDefinition_10 = 10,
+    Label = 0,
+    Modes = 1,
+    Toggle = 2,
+    Button = 3,
+    Range = 4,
+    Number = 5,
+    DateTime = 6,
+    Select = 7,
+    List = 8,
+    Container = 9,
+    Progress = 10,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParamDefinitionComponent {
-    LabelDefinition_0(LabelDefinition),
-    ModesDefinition_1(ModesDefinition),
-    ToggleDefinition_2(ToggleDefinition),
-    ButtonDefinition_3(ButtonDefinition),
-    RangeDefinition_4(RangeDefinition),
-    NumberDefinition_5(NumberDefinition),
-    DateTimeDefinition_6(DateTimeDefinition),
-    SelectDefinition_7(SelectDefinition),
-    ListDefinition_8(ListDefinition),
-    ContainerDefinition_9(ContainerDefinition),
-    ProgressDefinition_10(ProgressDefinition),
+    Label(LabelDefinition),
+    Modes(ModesDefinition),
+    Toggle(ToggleDefinition),
+    Button(ButtonDefinition),
+    Range(RangeDefinition),
+    Number(NumberDefinition),
+    DateTime(DateTimeDefinition),
+    Select(SelectDefinition),
+    List(ListDefinition),
+    Container(ContainerDefinition),
+    Progress(ProgressDefinition),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ParamDefinitionComponentView<'a> {
-    LabelDefinitionView_0(&'a LabelDefinitionView<'a>),
-    ModesDefinitionView_1(&'a ModesDefinitionView<'a>),
-    ToggleDefinitionView_2(&'a ToggleDefinition),
-    ButtonDefinitionView_3(&'a ButtonDefinitionView<'a>),
-    RangeDefinitionView_4(&'a RangeDefinitionView<'a>),
-    NumberDefinitionView_5(&'a NumberDefinition),
-    DateTimeDefinitionView_6(&'a DateTimeDefinition),
-    SelectDefinitionView_7(&'a SelectDefinitionView<'a>),
-    ListDefinitionView_8(&'a ListDefinition),
-    ContainerDefinitionView_9(&'a ContainerDefinitionView<'a>),
-    ProgressDefinitionView_10(&'a ProgressDefinition),
+    Label(&'a LabelDefinitionView<'a>),
+    Modes(&'a ModesDefinitionView<'a>),
+    Toggle(&'a ToggleDefinition),
+    Button(&'a ButtonDefinitionView<'a>),
+    Range(&'a RangeDefinitionView<'a>),
+    Number(&'a NumberDefinition),
+    DateTime(&'a DateTimeDefinition),
+    Select(&'a SelectDefinitionView<'a>),
+    List(&'a ListDefinition),
+    Container(&'a ContainerDefinitionView<'a>),
+    Progress(&'a ProgressDefinition),
 }
 
 impl JawRead for ParamDefinitionComponentDiscriminant {
@@ -14153,17 +14400,17 @@ impl JawRead for ParamDefinitionComponentDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(ParamDefinitionComponentDiscriminant::LabelDefinition_0),
-            1 => Ok(ParamDefinitionComponentDiscriminant::ModesDefinition_1),
-            2 => Ok(ParamDefinitionComponentDiscriminant::ToggleDefinition_2),
-            3 => Ok(ParamDefinitionComponentDiscriminant::ButtonDefinition_3),
-            4 => Ok(ParamDefinitionComponentDiscriminant::RangeDefinition_4),
-            5 => Ok(ParamDefinitionComponentDiscriminant::NumberDefinition_5),
-            6 => Ok(ParamDefinitionComponentDiscriminant::DateTimeDefinition_6),
-            7 => Ok(ParamDefinitionComponentDiscriminant::SelectDefinition_7),
-            8 => Ok(ParamDefinitionComponentDiscriminant::ListDefinition_8),
-            9 => Ok(ParamDefinitionComponentDiscriminant::ContainerDefinition_9),
-            10 => Ok(ParamDefinitionComponentDiscriminant::ProgressDefinition_10),
+            0 => Ok(ParamDefinitionComponentDiscriminant::Label),
+            1 => Ok(ParamDefinitionComponentDiscriminant::Modes),
+            2 => Ok(ParamDefinitionComponentDiscriminant::Toggle),
+            3 => Ok(ParamDefinitionComponentDiscriminant::Button),
+            4 => Ok(ParamDefinitionComponentDiscriminant::Range),
+            5 => Ok(ParamDefinitionComponentDiscriminant::Number),
+            6 => Ok(ParamDefinitionComponentDiscriminant::DateTime),
+            7 => Ok(ParamDefinitionComponentDiscriminant::Select),
+            8 => Ok(ParamDefinitionComponentDiscriminant::List),
+            9 => Ok(ParamDefinitionComponentDiscriminant::Container),
+            10 => Ok(ParamDefinitionComponentDiscriminant::Progress),
             _ => Err(invalid_data(format!(
                 "unknown tag for ParamDefinitionComponentDiscriminant: {tag}"
             ))),
@@ -14177,47 +14424,47 @@ impl JawRead for ParamDefinitionComponent {
         match tag {
             0 => {
                 let payload = LabelDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::LabelDefinition_0(payload))
+                Ok(ParamDefinitionComponent::Label(payload))
             }
             1 => {
                 let payload = ModesDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ModesDefinition_1(payload))
+                Ok(ParamDefinitionComponent::Modes(payload))
             }
             2 => {
                 let payload = ToggleDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ToggleDefinition_2(payload))
+                Ok(ParamDefinitionComponent::Toggle(payload))
             }
             3 => {
                 let payload = ButtonDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ButtonDefinition_3(payload))
+                Ok(ParamDefinitionComponent::Button(payload))
             }
             4 => {
                 let payload = RangeDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::RangeDefinition_4(payload))
+                Ok(ParamDefinitionComponent::Range(payload))
             }
             5 => {
                 let payload = NumberDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::NumberDefinition_5(payload))
+                Ok(ParamDefinitionComponent::Number(payload))
             }
             6 => {
                 let payload = DateTimeDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::DateTimeDefinition_6(payload))
+                Ok(ParamDefinitionComponent::DateTime(payload))
             }
             7 => {
                 let payload = SelectDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::SelectDefinition_7(payload))
+                Ok(ParamDefinitionComponent::Select(payload))
             }
             8 => {
                 let payload = ListDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ListDefinition_8(payload))
+                Ok(ParamDefinitionComponent::List(payload))
             }
             9 => {
                 let payload = ContainerDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ContainerDefinition_9(payload))
+                Ok(ParamDefinitionComponent::Container(payload))
             }
             10 => {
                 let payload = ProgressDefinition::jaw_read(reader)?;
-                Ok(ParamDefinitionComponent::ProgressDefinition_10(payload))
+                Ok(ParamDefinitionComponent::Progress(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for ParamDefinitionComponent: {tag}"
@@ -14229,47 +14476,47 @@ impl JawWrite for ParamDefinitionComponentDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamDefinitionComponentDiscriminant::LabelDefinition_0 => {
+            ParamDefinitionComponentDiscriminant::Label => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ModesDefinition_1 => {
+            ParamDefinitionComponentDiscriminant::Modes => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ToggleDefinition_2 => {
+            ParamDefinitionComponentDiscriminant::Toggle => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ButtonDefinition_3 => {
+            ParamDefinitionComponentDiscriminant::Button => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::RangeDefinition_4 => {
+            ParamDefinitionComponentDiscriminant::Range => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::NumberDefinition_5 => {
+            ParamDefinitionComponentDiscriminant::Number => {
                 (5u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::DateTimeDefinition_6 => {
+            ParamDefinitionComponentDiscriminant::DateTime => {
                 (6u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::SelectDefinition_7 => {
+            ParamDefinitionComponentDiscriminant::Select => {
                 (7u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ListDefinition_8 => {
+            ParamDefinitionComponentDiscriminant::List => {
                 (8u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ContainerDefinition_9 => {
+            ParamDefinitionComponentDiscriminant::Container => {
                 (9u8).jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentDiscriminant::ProgressDefinition_10 => {
+            ParamDefinitionComponentDiscriminant::Progress => {
                 (10u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -14280,57 +14527,57 @@ impl JawWrite for ParamDefinitionComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamDefinitionComponent::LabelDefinition_0(inner) => {
+            ParamDefinitionComponent::Label(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ModesDefinition_1(inner) => {
+            ParamDefinitionComponent::Modes(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ToggleDefinition_2(inner) => {
+            ParamDefinitionComponent::Toggle(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ButtonDefinition_3(inner) => {
+            ParamDefinitionComponent::Button(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::RangeDefinition_4(inner) => {
+            ParamDefinitionComponent::Range(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::NumberDefinition_5(inner) => {
+            ParamDefinitionComponent::Number(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::DateTimeDefinition_6(inner) => {
+            ParamDefinitionComponent::DateTime(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::SelectDefinition_7(inner) => {
+            ParamDefinitionComponent::Select(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ListDefinition_8(inner) => {
+            ParamDefinitionComponent::List(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ContainerDefinition_9(inner) => {
+            ParamDefinitionComponent::Container(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponent::ProgressDefinition_10(inner) => {
+            ParamDefinitionComponent::Progress(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -14342,57 +14589,57 @@ impl<'a> JawWrite for ParamDefinitionComponentView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            ParamDefinitionComponentView::LabelDefinitionView_0(inner) => {
+            ParamDefinitionComponentView::Label(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ModesDefinitionView_1(inner) => {
+            ParamDefinitionComponentView::Modes(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ToggleDefinitionView_2(inner) => {
+            ParamDefinitionComponentView::Toggle(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ButtonDefinitionView_3(inner) => {
+            ParamDefinitionComponentView::Button(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::RangeDefinitionView_4(inner) => {
+            ParamDefinitionComponentView::Range(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::NumberDefinitionView_5(inner) => {
+            ParamDefinitionComponentView::Number(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::DateTimeDefinitionView_6(inner) => {
+            ParamDefinitionComponentView::DateTime(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::SelectDefinitionView_7(inner) => {
+            ParamDefinitionComponentView::Select(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ListDefinitionView_8(inner) => {
+            ParamDefinitionComponentView::List(inner) => {
                 (8u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ContainerDefinitionView_9(inner) => {
+            ParamDefinitionComponentView::Container(inner) => {
                 (9u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            ParamDefinitionComponentView::ProgressDefinitionView_10(inner) => {
+            ParamDefinitionComponentView::Progress(inner) => {
                 (10u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -14466,11 +14713,13 @@ impl<'a> JawWrite for EventArgumentListView<'a> {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct EventMessage {
+    pub source: NodeID,
     pub event_type: EventTypeID,
     pub args: EventArgumentList,
 }
 #[derive(Debug, PartialEq)]
 pub struct EventMessageView<'a> {
+    pub source: NodeID,
     pub event_type: EventTypeID,
     pub args: EventArgumentListView<'a>,
 }
@@ -14478,14 +14727,20 @@ pub struct EventMessageView<'a> {
 impl JawRead for EventMessage {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let source = NodeID::jaw_read(reader)?;
         let event_type = EventTypeID::jaw_read(reader)?;
         let args = EventArgumentList::jaw_read(reader)?;
-        Ok(EventMessage { event_type, args })
+        Ok(EventMessage {
+            source,
+            event_type,
+            args,
+        })
     }
 }
 impl JawWrite for EventMessage {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.source.jaw_write(writer)?;
         self.event_type.jaw_write(writer)?;
         self.args.jaw_write(writer)?;
         Ok(())
@@ -14494,8 +14749,183 @@ impl JawWrite for EventMessage {
 impl<'a> JawWrite for EventMessageView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.source.jaw_write(writer)?;
         self.event_type.jaw_write(writer)?;
         self.args.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeerName(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct PeerNameView<'a>(pub &'a [u8]);
+
+impl JawRead for PeerName {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u8::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl PeerName {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u8, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for PeerName {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for PeerNameView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionExtensionList(pub Vec<ExtensionID>);
+
+#[derive(Debug, PartialEq)]
+pub struct SessionExtensionListView<'a>(pub &'a [ExtensionID]);
+
+impl JawRead for SessionExtensionList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(bytemuck::cast_slice_mut(&mut out))?;
+        Ok(Self(out))
+    }
+}
+impl SessionExtensionList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for SessionExtensionList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for SessionExtensionListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct NodeIDList(pub Vec<NodeID>);
+
+#[derive(Debug, PartialEq)]
+pub struct NodeIDListView<'a>(pub &'a [NodeID]);
+
+impl JawRead for NodeIDList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u32::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(bytemuck::cast_slice_mut(&mut out))?;
+        Ok(Self(out))
+    }
+}
+impl NodeIDList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u32, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for NodeIDList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for NodeIDListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
         Ok(())
     }
 }
@@ -14564,214 +14994,212 @@ impl<'a> JawWrite for ContentArrayView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct Transaction {
-    pub scene_generation: u64,
-    pub content: ContentArray,
+pub struct JoinRequest {
+    pub uuid: UUID,
+    pub parent_node: NodeID,
+    pub name: PeerName,
+    pub capabilities: SessionExtensionList,
 }
 #[derive(Debug, PartialEq)]
-pub struct TransactionView<'a> {
-    pub scene_generation: u64,
-    pub content: ContentArrayView<'a>,
+pub struct JoinRequestView<'a> {
+    pub uuid: UUID,
+    pub parent_node: NodeID,
+    pub name: PeerNameView<'a>,
+    pub capabilities: SessionExtensionListView<'a>,
 }
 
-impl JawRead for Transaction {
+impl JawRead for JoinRequest {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let scene_generation = u64::jaw_read(reader)?;
-        let content = ContentArray::jaw_read(reader)?;
-        Ok(Transaction {
-            scene_generation,
-            content,
+        let uuid = UUID::jaw_read(reader)?;
+        let parent_node = NodeID::jaw_read(reader)?;
+        let name = PeerName::jaw_read(reader)?;
+        let capabilities = SessionExtensionList::jaw_read(reader)?;
+        Ok(JoinRequest {
+            uuid,
+            parent_node,
+            name,
+            capabilities,
         })
     }
 }
-impl JawWrite for Transaction {
+impl JawWrite for JoinRequest {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.scene_generation.jaw_write(writer)?;
-        self.content.jaw_write(writer)?;
+        self.uuid.jaw_write(writer)?;
+        self.parent_node.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.capabilities.jaw_write(writer)?;
         Ok(())
     }
 }
-impl<'a> JawWrite for TransactionView<'a> {
+impl<'a> JawWrite for JoinRequestView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.scene_generation.jaw_write(writer)?;
-        self.content.jaw_write(writer)?;
-        Ok(())
-    }
-}
-#[derive(Debug, Clone, PartialEq)]
-pub struct InitialStateComplete {
-    pub scene_generation: u64,
-}
-#[derive(Debug, PartialEq)]
-pub struct InitialStateCompleteView {
-    pub scene_generation: u64,
-}
-
-impl JawRead for InitialStateComplete {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let scene_generation = u64::jaw_read(reader)?;
-        Ok(InitialStateComplete { scene_generation })
-    }
-}
-impl JawWrite for InitialStateComplete {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.scene_generation.jaw_write(writer)?;
-        Ok(())
-    }
-}
-impl JawWrite for InitialStateCompleteView {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.scene_generation.jaw_write(writer)?;
+        self.uuid.jaw_write(writer)?;
+        self.parent_node.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.capabilities.jaw_write(writer)?;
         Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct ProposedChangeTransaction {
-    pub transaction_id: u32,
-    pub content: ContentArray,
+pub struct PeerRecord {
+    pub uuid: UUID,
+    pub node: NodeID,
+    pub parent: NodeID,
+    pub name: PeerName,
+    pub connected: bool,
 }
 #[derive(Debug, PartialEq)]
-pub struct ProposedChangeTransactionView<'a> {
-    pub transaction_id: u32,
-    pub content: ContentArrayView<'a>,
+pub struct PeerRecordView<'a> {
+    pub uuid: UUID,
+    pub node: NodeID,
+    pub parent: NodeID,
+    pub name: PeerNameView<'a>,
+    pub connected: bool,
 }
 
-impl JawRead for ProposedChangeTransaction {
+impl JawRead for PeerRecord {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let transaction_id = u32::jaw_read(reader)?;
-        let content = ContentArray::jaw_read(reader)?;
-        Ok(ProposedChangeTransaction {
-            transaction_id,
-            content,
+        let uuid = UUID::jaw_read(reader)?;
+        let node = NodeID::jaw_read(reader)?;
+        let parent = NodeID::jaw_read(reader)?;
+        let name = PeerName::jaw_read(reader)?;
+        let connected = bool::jaw_read(reader)?;
+        Ok(PeerRecord {
+            uuid,
+            node,
+            parent,
+            name,
+            connected,
         })
     }
 }
-impl JawWrite for ProposedChangeTransaction {
+impl JawWrite for PeerRecord {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.transaction_id.jaw_write(writer)?;
-        self.content.jaw_write(writer)?;
+        self.uuid.jaw_write(writer)?;
+        self.node.jaw_write(writer)?;
+        self.parent.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.connected.jaw_write(writer)?;
         Ok(())
     }
 }
-impl<'a> JawWrite for ProposedChangeTransactionView<'a> {
+impl<'a> JawWrite for PeerRecordView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.transaction_id.jaw_write(writer)?;
-        self.content.jaw_write(writer)?;
+        self.uuid.jaw_write(writer)?;
+        self.node.jaw_write(writer)?;
+        self.parent.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.connected.jaw_write(writer)?;
         Ok(())
-    }
-}
-#[repr(C, packed(1))]
-pub struct EntityPairMap {
-    pub from: EntityID,
-    pub to: EntityID,
-}
-impl std::fmt::Debug for EntityPairMap {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let from = unsafe { (&raw const self.from).read_unaligned() };
-        let to = unsafe { (&raw const self.to).read_unaligned() };
-        f.debug_struct("EntityPairMap")
-            .field("from", &from)
-            .field("to", &to)
-            .finish()
-    }
-}
-impl Clone for EntityPairMap {
-    fn clone(&self) -> Self {
-        *bytemuck::from_bytes(bytemuck::bytes_of(self))
-    }
-}
-impl PartialEq for EntityPairMap {
-    fn eq(&self, other: &Self) -> bool {
-        return { self.from } == { other.from } && { self.to } == { other.to };
-    }
-}
-impl Copy for EntityPairMap {}
-unsafe impl bytemuck::Zeroable for EntityPairMap {}
-unsafe impl bytemuck::Pod for EntityPairMap {}
-impl Default for EntityPairMap {
-    fn default() -> Self {
-        <EntityPairMap as bytemuck::Zeroable>::zeroed()
-    }
-}
-
-impl JawRead for EntityPairMap {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut tmp = <EntityPairMap as bytemuck::Zeroable>::zeroed();
-        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
-        Ok(tmp)
-    }
-}
-impl JawWrite for EntityPairMap {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        writer.write_all(bytemuck::bytes_of(self))
-    }
-}
-#[repr(C, packed(1))]
-pub struct AssetPairMap {
-    pub from: AnAsset,
-    pub to: AnAsset,
-}
-impl std::fmt::Debug for AssetPairMap {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let from = unsafe { (&raw const self.from).read_unaligned() };
-        let to = unsafe { (&raw const self.to).read_unaligned() };
-        f.debug_struct("AssetPairMap")
-            .field("from", &from)
-            .field("to", &to)
-            .finish()
-    }
-}
-impl Clone for AssetPairMap {
-    fn clone(&self) -> Self {
-        *bytemuck::from_bytes(bytemuck::bytes_of(self))
-    }
-}
-impl PartialEq for AssetPairMap {
-    fn eq(&self, other: &Self) -> bool {
-        return { self.from } == { other.from } && { self.to } == { other.to };
-    }
-}
-impl Copy for AssetPairMap {}
-unsafe impl bytemuck::Zeroable for AssetPairMap {}
-unsafe impl bytemuck::Pod for AssetPairMap {}
-impl Default for AssetPairMap {
-    fn default() -> Self {
-        <AssetPairMap as bytemuck::Zeroable>::zeroed()
-    }
-}
-
-impl JawRead for AssetPairMap {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut tmp = <AssetPairMap as bytemuck::Zeroable>::zeroed();
-        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
-        Ok(tmp)
-    }
-}
-impl JawWrite for AssetPairMap {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        writer.write_all(bytemuck::bytes_of(self))
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct RemappedEntities(pub Vec<EntityPairMap>);
+pub struct PeerRecordList(pub Vec<PeerRecord>);
 
 #[derive(Debug, PartialEq)]
-pub struct RemappedEntitiesView<'a>(pub &'a [EntityPairMap]);
+pub struct PeerRecordListView<'a>(pub &'a [PeerRecordView<'a>]);
 
-impl JawRead for RemappedEntities {
+impl JawRead for PeerRecordList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u32::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(PeerRecord::jaw_read(reader)?);
+        }
+        Ok(Self(out))
+    }
+}
+impl PeerRecordList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u32, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for PeerRecordList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in &self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+impl<'a> JawWrite for PeerRecordListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeerJoined {
+    pub peer: PeerRecord,
+}
+#[derive(Debug, PartialEq)]
+pub struct PeerJoinedView<'a> {
+    pub peer: PeerRecordView<'a>,
+}
+
+impl JawRead for PeerJoined {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let peer = PeerRecord::jaw_read(reader)?;
+        Ok(PeerJoined { peer })
+    }
+}
+impl JawWrite for PeerJoined {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.peer.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for PeerJoinedView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.peer.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct JoinRejectionReason(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct JoinRejectionReasonView<'a>(pub &'a [u8]);
+
+impl JawRead for JoinRejectionReason {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let count_raw = u16::jaw_read(reader)?;
@@ -14779,11 +15207,11 @@ impl JawRead for RemappedEntities {
             .try_into()
             .map_err(|_| invalid_data("array length too large"))?;
         let mut out = vec![Default::default(); count];
-        reader.read_exact(bytemuck::cast_slice_mut(&mut out))?;
+        reader.read_exact(&mut out)?;
         Ok(Self(out))
     }
 }
-impl RemappedEntities {
+impl JoinRejectionReason {
     #[inline]
     pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
         value.jaw_write(writer)?;
@@ -14791,7 +15219,7 @@ impl RemappedEntities {
     }
 }
 
-impl JawWrite for RemappedEntities {
+impl JawWrite for JoinRejectionReason {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         let len = self.0.len();
@@ -14807,7 +15235,7 @@ impl JawWrite for RemappedEntities {
         Ok(())
     }
 }
-impl<'a> JawWrite for RemappedEntitiesView<'a> {
+impl<'a> JawWrite for JoinRejectionReasonView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         let len = self.0.len();
@@ -14824,110 +15252,223 @@ impl<'a> JawWrite for RemappedEntitiesView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct RemappedAssets(pub Vec<AssetPairMap>);
-
+pub struct JoinRejected {
+    pub uuid: UUID,
+    pub reason: JoinRejectionReason,
+}
 #[derive(Debug, PartialEq)]
-pub struct RemappedAssetsView<'a>(pub &'a [AssetPairMap]);
+pub struct JoinRejectedView<'a> {
+    pub uuid: UUID,
+    pub reason: JoinRejectionReasonView<'a>,
+}
 
-impl JawRead for RemappedAssets {
+impl JawRead for JoinRejected {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let count_raw = u16::jaw_read(reader)?;
-        let count: usize = count_raw
-            .try_into()
-            .map_err(|_| invalid_data("array length too large"))?;
-        let mut out = vec![Default::default(); count];
-        reader.read_exact(bytemuck::cast_slice_mut(&mut out))?;
-        Ok(Self(out))
+        let uuid = UUID::jaw_read(reader)?;
+        let reason = JoinRejectionReason::jaw_read(reader)?;
+        Ok(JoinRejected { uuid, reason })
     }
 }
-impl RemappedAssets {
+impl JawWrite for JoinRejected {
     #[inline]
-    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
-        value.jaw_write(writer)?;
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.uuid.jaw_write(writer)?;
+        self.reason.jaw_write(writer)?;
         Ok(())
     }
 }
-
-impl JawWrite for RemappedAssets {
+impl<'a> JawWrite for JoinRejectedView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        let len = self.0.len();
-        let max_len: usize = 65535usize;
-        if len > max_len {
-            return Err(invalid_data("array length too large to encode"));
-        }
-        let count: u16 = len
-            .try_into()
-            .map_err(|_| invalid_data("array length too large to encode"))?;
-        count.jaw_write(writer)?;
-        writer.write_all(bytemuck::cast_slice(&self.0))?;
-        Ok(())
-    }
-}
-impl<'a> JawWrite for RemappedAssetsView<'a> {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        let len = self.0.len();
-        let max_len: usize = 65535usize;
-        if len > max_len {
-            return Err(invalid_data("array length too large to encode"));
-        }
-        let count: u16 = len
-            .try_into()
-            .map_err(|_| invalid_data("array length too large to encode"))?;
-        count.jaw_write(writer)?;
-        writer.write_all(bytemuck::cast_slice(self.0))?;
+        self.uuid.jaw_write(writer)?;
+        self.reason.jaw_write(writer)?;
         Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct ProposedTransactionReply {
-    pub transaction_id: u32,
-    pub code: u16,
-    pub remapped_entities: RemappedEntities,
-    pub remapped_assets: RemappedAssets,
+pub struct PeerDisconnectNotice {
+    pub reporter: NodeID,
+    pub disconnected: NodeIDList,
 }
 #[derive(Debug, PartialEq)]
-pub struct ProposedTransactionReplyView<'a> {
-    pub transaction_id: u32,
-    pub code: u16,
-    pub remapped_entities: RemappedEntitiesView<'a>,
-    pub remapped_assets: RemappedAssetsView<'a>,
+pub struct PeerDisconnectNoticeView<'a> {
+    pub reporter: NodeID,
+    pub disconnected: NodeIDListView<'a>,
 }
 
-impl JawRead for ProposedTransactionReply {
+impl JawRead for PeerDisconnectNotice {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let transaction_id = u32::jaw_read(reader)?;
-        let code = u16::jaw_read(reader)?;
-        let remapped_entities = RemappedEntities::jaw_read(reader)?;
-        let remapped_assets = RemappedAssets::jaw_read(reader)?;
-        Ok(ProposedTransactionReply {
-            transaction_id,
-            code,
-            remapped_entities,
-            remapped_assets,
+        let reporter = NodeID::jaw_read(reader)?;
+        let disconnected = NodeIDList::jaw_read(reader)?;
+        Ok(PeerDisconnectNotice {
+            reporter,
+            disconnected,
         })
     }
 }
-impl JawWrite for ProposedTransactionReply {
+impl JawWrite for PeerDisconnectNotice {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.transaction_id.jaw_write(writer)?;
-        self.code.jaw_write(writer)?;
-        self.remapped_entities.jaw_write(writer)?;
-        self.remapped_assets.jaw_write(writer)?;
+        self.reporter.jaw_write(writer)?;
+        self.disconnected.jaw_write(writer)?;
         Ok(())
     }
 }
-impl<'a> JawWrite for ProposedTransactionReplyView<'a> {
+impl<'a> JawWrite for PeerDisconnectNoticeView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.transaction_id.jaw_write(writer)?;
-        self.code.jaw_write(writer)?;
-        self.remapped_entities.jaw_write(writer)?;
-        self.remapped_assets.jaw_write(writer)?;
+        self.reporter.jaw_write(writer)?;
+        self.disconnected.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeersDisconnected {
+    pub disconnected: NodeIDList,
+}
+#[derive(Debug, PartialEq)]
+pub struct PeersDisconnectedView<'a> {
+    pub disconnected: NodeIDListView<'a>,
+}
+
+impl JawRead for PeersDisconnected {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let disconnected = NodeIDList::jaw_read(reader)?;
+        Ok(PeersDisconnected { disconnected })
+    }
+}
+impl JawWrite for PeersDisconnected {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.disconnected.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for PeersDisconnectedView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.disconnected.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnapshotBegin {
+    pub peers: PeerRecordList,
+}
+#[derive(Debug, PartialEq)]
+pub struct SnapshotBeginView<'a> {
+    pub peers: PeerRecordListView<'a>,
+}
+
+impl JawRead for SnapshotBegin {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let peers = PeerRecordList::jaw_read(reader)?;
+        Ok(SnapshotBegin { peers })
+    }
+}
+impl JawWrite for SnapshotBegin {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.peers.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for SnapshotBeginView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.peers.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnapshotBatch {
+    pub content: ContentArray,
+}
+#[derive(Debug, PartialEq)]
+pub struct SnapshotBatchView<'a> {
+    pub content: ContentArrayView<'a>,
+}
+
+impl JawRead for SnapshotBatch {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let content = ContentArray::jaw_read(reader)?;
+        Ok(SnapshotBatch { content })
+    }
+}
+impl JawWrite for SnapshotBatch {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.content.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for SnapshotBatchView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.content.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnapshotComplete;
+#[derive(Debug, PartialEq)]
+pub struct SnapshotCompleteView;
+
+impl JawRead for SnapshotComplete {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(SnapshotComplete)
+    }
+}
+impl JawWrite for SnapshotComplete {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        Ok(())
+    }
+}
+impl JawWrite for SnapshotCompleteView {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContentBatch {
+    pub origin: NodeID,
+    pub content: ContentArray,
+}
+#[derive(Debug, PartialEq)]
+pub struct ContentBatchView<'a> {
+    pub origin: NodeID,
+    pub content: ContentArrayView<'a>,
+}
+
+impl JawRead for ContentBatch {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let origin = NodeID::jaw_read(reader)?;
+        let content = ContentArray::jaw_read(reader)?;
+        Ok(ContentBatch { origin, content })
+    }
+}
+impl JawWrite for ContentBatch {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.origin.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for ContentBatchView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.origin.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
         Ok(())
     }
 }
@@ -14997,13 +15538,17 @@ impl<'a> JawWrite for RPCArgumentListView<'a> {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct RPCInvoke {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
     pub endpoint: EntityID,
     pub args: RPCArgumentList,
 }
 #[derive(Debug, PartialEq)]
 pub struct RPCInvokeView<'a> {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
     pub endpoint: EntityID,
     pub args: RPCArgumentListView<'a>,
 }
@@ -15011,11 +15556,15 @@ pub struct RPCInvokeView<'a> {
 impl JawRead for RPCInvoke {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let this_invoke_id = u32::jaw_read(reader)?;
+        let source = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let invocation_id = u32::jaw_read(reader)?;
         let endpoint = EntityID::jaw_read(reader)?;
         let args = RPCArgumentList::jaw_read(reader)?;
         Ok(RPCInvoke {
-            this_invoke_id,
+            source,
+            destination,
+            invocation_id,
             endpoint,
             args,
         })
@@ -15024,7 +15573,9 @@ impl JawRead for RPCInvoke {
 impl JawWrite for RPCInvoke {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         self.endpoint.jaw_write(writer)?;
         self.args.jaw_write(writer)?;
         Ok(())
@@ -15033,7 +15584,9 @@ impl JawWrite for RPCInvoke {
 impl<'a> JawWrite for RPCInvokeView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         self.endpoint.jaw_write(writer)?;
         self.args.jaw_write(writer)?;
         Ok(())
@@ -15041,31 +15594,45 @@ impl<'a> JawWrite for RPCInvokeView<'a> {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct RPCCancel {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
 }
 #[derive(Debug, PartialEq)]
 pub struct RPCCancelView {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
 }
 
 impl JawRead for RPCCancel {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let this_invoke_id = u32::jaw_read(reader)?;
-        Ok(RPCCancel { this_invoke_id })
+        let source = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let invocation_id = u32::jaw_read(reader)?;
+        Ok(RPCCancel {
+            source,
+            destination,
+            invocation_id,
+        })
     }
 }
 impl JawWrite for RPCCancel {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         Ok(())
     }
 }
 impl JawWrite for RPCCancelView {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         Ok(())
     }
 }
@@ -15187,6 +15754,10 @@ impl<'a> JawWrite for ErrorStringView<'a> {
         Ok(())
     }
 }
+pub const RPC_ERROR_TARGET_UNAVAILABLE: u16 = 1;
+
+pub const RPC_ERROR_OUTCOME_UNKNOWN: u16 = 2;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RPCError {
     pub code: u16,
@@ -15226,25 +15797,25 @@ impl<'a> JawWrite for RPCErrorView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RPCReplyContentDiscriminant {
-    RPCComplete_0 = 0,
-    RPCError_1 = 1,
-    RPCStreamResult_2 = 2,
+    Complete = 0,
+    Error = 1,
+    StreamResult = 2,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum RPCReplyContent {
-    RPCComplete_0(RPCComplete),
-    RPCError_1(RPCError),
-    RPCStreamResult_2(RPCStreamResult),
+    Complete(RPCComplete),
+    Error(RPCError),
+    StreamResult(RPCStreamResult),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RPCReplyContentView<'a> {
-    RPCCompleteView_0(&'a RPCCompleteView<'a>),
-    RPCErrorView_1(&'a RPCErrorView<'a>),
-    RPCStreamResultView_2(&'a RPCStreamResultView<'a>),
+    Complete(&'a RPCCompleteView<'a>),
+    Error(&'a RPCErrorView<'a>),
+    StreamResult(&'a RPCStreamResultView<'a>),
 }
 
 impl JawRead for RPCReplyContentDiscriminant {
@@ -15252,9 +15823,9 @@ impl JawRead for RPCReplyContentDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(RPCReplyContentDiscriminant::RPCComplete_0),
-            1 => Ok(RPCReplyContentDiscriminant::RPCError_1),
-            2 => Ok(RPCReplyContentDiscriminant::RPCStreamResult_2),
+            0 => Ok(RPCReplyContentDiscriminant::Complete),
+            1 => Ok(RPCReplyContentDiscriminant::Error),
+            2 => Ok(RPCReplyContentDiscriminant::StreamResult),
             _ => Err(invalid_data(format!(
                 "unknown tag for RPCReplyContentDiscriminant: {tag}"
             ))),
@@ -15268,15 +15839,15 @@ impl JawRead for RPCReplyContent {
         match tag {
             0 => {
                 let payload = RPCComplete::jaw_read(reader)?;
-                Ok(RPCReplyContent::RPCComplete_0(payload))
+                Ok(RPCReplyContent::Complete(payload))
             }
             1 => {
                 let payload = RPCError::jaw_read(reader)?;
-                Ok(RPCReplyContent::RPCError_1(payload))
+                Ok(RPCReplyContent::Error(payload))
             }
             2 => {
                 let payload = RPCStreamResult::jaw_read(reader)?;
-                Ok(RPCReplyContent::RPCStreamResult_2(payload))
+                Ok(RPCReplyContent::StreamResult(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for RPCReplyContent: {tag}"
@@ -15288,15 +15859,15 @@ impl JawWrite for RPCReplyContentDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCReplyContentDiscriminant::RPCComplete_0 => {
+            RPCReplyContentDiscriminant::Complete => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContentDiscriminant::RPCError_1 => {
+            RPCReplyContentDiscriminant::Error => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContentDiscriminant::RPCStreamResult_2 => {
+            RPCReplyContentDiscriminant::StreamResult => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -15307,17 +15878,17 @@ impl JawWrite for RPCReplyContent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCReplyContent::RPCComplete_0(inner) => {
+            RPCReplyContent::Complete(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContent::RPCError_1(inner) => {
+            RPCReplyContent::Error(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContent::RPCStreamResult_2(inner) => {
+            RPCReplyContent::StreamResult(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -15329,17 +15900,17 @@ impl<'a> JawWrite for RPCReplyContentView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            RPCReplyContentView::RPCCompleteView_0(inner) => {
+            RPCReplyContentView::Complete(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContentView::RPCErrorView_1(inner) => {
+            RPCReplyContentView::Error(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            RPCReplyContentView::RPCStreamResultView_2(inner) => {
+            RPCReplyContentView::StreamResult(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -15349,22 +15920,30 @@ impl<'a> JawWrite for RPCReplyContentView<'a> {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct RPCReply {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
     pub content: RPCReplyContent,
 }
 #[derive(Debug, PartialEq)]
 pub struct RPCReplyView<'a> {
-    pub this_invoke_id: u32,
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub invocation_id: u32,
     pub content: RPCReplyContentView<'a>,
 }
 
 impl JawRead for RPCReply {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let this_invoke_id = u32::jaw_read(reader)?;
+        let source = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let invocation_id = u32::jaw_read(reader)?;
         let content = RPCReplyContent::jaw_read(reader)?;
         Ok(RPCReply {
-            this_invoke_id,
+            source,
+            destination,
+            invocation_id,
             content,
         })
     }
@@ -15372,7 +15951,9 @@ impl JawRead for RPCReply {
 impl JawWrite for RPCReply {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         self.content.jaw_write(writer)?;
         Ok(())
     }
@@ -15380,7 +15961,9 @@ impl JawWrite for RPCReply {
 impl<'a> JawWrite for RPCReplyView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.this_invoke_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.invocation_id.jaw_write(writer)?;
         self.content.jaw_write(writer)?;
         Ok(())
     }
@@ -15389,40 +15972,55 @@ impl<'a> JawWrite for RPCReplyView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MainSequenceMessageDiscriminant {
-    Transaction_1 = 1,
-    ProposedChangeTransaction_2 = 2,
-    ProposedTransactionReply_3 = 3,
-    RPCInvoke_4 = 4,
-    RPCReply_5 = 5,
-    InitialStateComplete_6 = 6,
-    EventMessage_7 = 7,
-    RPCCancel_8 = 8,
+    JoinRequest = 1,
+    PeerJoined = 2,
+    JoinRejected = 3,
+    PeerDisconnectNotice = 4,
+    PeersDisconnected = 5,
+    SnapshotBegin = 6,
+    SnapshotBatch = 7,
+    SnapshotComplete = 8,
+    ContentBatch = 9,
+    EventMessage = 10,
+    RPCInvoke = 11,
+    RPCReply = 12,
+    RPCCancel = 13,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum MainSequenceMessage {
-    Transaction_1(Transaction),
-    ProposedChangeTransaction_2(ProposedChangeTransaction),
-    ProposedTransactionReply_3(ProposedTransactionReply),
-    RPCInvoke_4(RPCInvoke),
-    RPCReply_5(RPCReply),
-    InitialStateComplete_6(InitialStateComplete),
-    EventMessage_7(EventMessage),
-    RPCCancel_8(RPCCancel),
+    JoinRequest(JoinRequest),
+    PeerJoined(PeerJoined),
+    JoinRejected(JoinRejected),
+    PeerDisconnectNotice(PeerDisconnectNotice),
+    PeersDisconnected(PeersDisconnected),
+    SnapshotBegin(SnapshotBegin),
+    SnapshotBatch(SnapshotBatch),
+    SnapshotComplete(SnapshotComplete),
+    ContentBatch(ContentBatch),
+    EventMessage(EventMessage),
+    RPCInvoke(RPCInvoke),
+    RPCReply(RPCReply),
+    RPCCancel(RPCCancel),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MainSequenceMessageView<'a> {
-    TransactionView_1(&'a TransactionView<'a>),
-    ProposedChangeTransactionView_2(&'a ProposedChangeTransactionView<'a>),
-    ProposedTransactionReplyView_3(&'a ProposedTransactionReplyView<'a>),
-    RPCInvokeView_4(&'a RPCInvokeView<'a>),
-    RPCReplyView_5(&'a RPCReplyView<'a>),
-    InitialStateCompleteView_6(&'a InitialStateComplete),
-    EventMessageView_7(&'a EventMessageView<'a>),
-    RPCCancelView_8(&'a RPCCancel),
+    JoinRequest(&'a JoinRequestView<'a>),
+    PeerJoined(&'a PeerJoinedView<'a>),
+    JoinRejected(&'a JoinRejectedView<'a>),
+    PeerDisconnectNotice(&'a PeerDisconnectNoticeView<'a>),
+    PeersDisconnected(&'a PeersDisconnectedView<'a>),
+    SnapshotBegin(&'a SnapshotBeginView<'a>),
+    SnapshotBatch(&'a SnapshotBatchView<'a>),
+    SnapshotComplete(&'a SnapshotComplete),
+    ContentBatch(&'a ContentBatchView<'a>),
+    EventMessage(&'a EventMessageView<'a>),
+    RPCInvoke(&'a RPCInvokeView<'a>),
+    RPCReply(&'a RPCReplyView<'a>),
+    RPCCancel(&'a RPCCancel),
 }
 
 impl JawRead for MainSequenceMessageDiscriminant {
@@ -15430,14 +16028,19 @@ impl JawRead for MainSequenceMessageDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            1 => Ok(MainSequenceMessageDiscriminant::Transaction_1),
-            2 => Ok(MainSequenceMessageDiscriminant::ProposedChangeTransaction_2),
-            3 => Ok(MainSequenceMessageDiscriminant::ProposedTransactionReply_3),
-            4 => Ok(MainSequenceMessageDiscriminant::RPCInvoke_4),
-            5 => Ok(MainSequenceMessageDiscriminant::RPCReply_5),
-            6 => Ok(MainSequenceMessageDiscriminant::InitialStateComplete_6),
-            7 => Ok(MainSequenceMessageDiscriminant::EventMessage_7),
-            8 => Ok(MainSequenceMessageDiscriminant::RPCCancel_8),
+            1 => Ok(MainSequenceMessageDiscriminant::JoinRequest),
+            2 => Ok(MainSequenceMessageDiscriminant::PeerJoined),
+            3 => Ok(MainSequenceMessageDiscriminant::JoinRejected),
+            4 => Ok(MainSequenceMessageDiscriminant::PeerDisconnectNotice),
+            5 => Ok(MainSequenceMessageDiscriminant::PeersDisconnected),
+            6 => Ok(MainSequenceMessageDiscriminant::SnapshotBegin),
+            7 => Ok(MainSequenceMessageDiscriminant::SnapshotBatch),
+            8 => Ok(MainSequenceMessageDiscriminant::SnapshotComplete),
+            9 => Ok(MainSequenceMessageDiscriminant::ContentBatch),
+            10 => Ok(MainSequenceMessageDiscriminant::EventMessage),
+            11 => Ok(MainSequenceMessageDiscriminant::RPCInvoke),
+            12 => Ok(MainSequenceMessageDiscriminant::RPCReply),
+            13 => Ok(MainSequenceMessageDiscriminant::RPCCancel),
             _ => Err(invalid_data(format!(
                 "unknown tag for MainSequenceMessageDiscriminant: {tag}"
             ))),
@@ -15450,36 +16053,56 @@ impl JawRead for MainSequenceMessage {
         let tag = u8::jaw_read(reader)?;
         match tag {
             1 => {
-                let payload = Transaction::jaw_read(reader)?;
-                Ok(MainSequenceMessage::Transaction_1(payload))
+                let payload = JoinRequest::jaw_read(reader)?;
+                Ok(MainSequenceMessage::JoinRequest(payload))
             }
             2 => {
-                let payload = ProposedChangeTransaction::jaw_read(reader)?;
-                Ok(MainSequenceMessage::ProposedChangeTransaction_2(payload))
+                let payload = PeerJoined::jaw_read(reader)?;
+                Ok(MainSequenceMessage::PeerJoined(payload))
             }
             3 => {
-                let payload = ProposedTransactionReply::jaw_read(reader)?;
-                Ok(MainSequenceMessage::ProposedTransactionReply_3(payload))
+                let payload = JoinRejected::jaw_read(reader)?;
+                Ok(MainSequenceMessage::JoinRejected(payload))
             }
             4 => {
-                let payload = RPCInvoke::jaw_read(reader)?;
-                Ok(MainSequenceMessage::RPCInvoke_4(payload))
+                let payload = PeerDisconnectNotice::jaw_read(reader)?;
+                Ok(MainSequenceMessage::PeerDisconnectNotice(payload))
             }
             5 => {
-                let payload = RPCReply::jaw_read(reader)?;
-                Ok(MainSequenceMessage::RPCReply_5(payload))
+                let payload = PeersDisconnected::jaw_read(reader)?;
+                Ok(MainSequenceMessage::PeersDisconnected(payload))
             }
             6 => {
-                let payload = InitialStateComplete::jaw_read(reader)?;
-                Ok(MainSequenceMessage::InitialStateComplete_6(payload))
+                let payload = SnapshotBegin::jaw_read(reader)?;
+                Ok(MainSequenceMessage::SnapshotBegin(payload))
             }
             7 => {
-                let payload = EventMessage::jaw_read(reader)?;
-                Ok(MainSequenceMessage::EventMessage_7(payload))
+                let payload = SnapshotBatch::jaw_read(reader)?;
+                Ok(MainSequenceMessage::SnapshotBatch(payload))
             }
             8 => {
+                let payload = SnapshotComplete::jaw_read(reader)?;
+                Ok(MainSequenceMessage::SnapshotComplete(payload))
+            }
+            9 => {
+                let payload = ContentBatch::jaw_read(reader)?;
+                Ok(MainSequenceMessage::ContentBatch(payload))
+            }
+            10 => {
+                let payload = EventMessage::jaw_read(reader)?;
+                Ok(MainSequenceMessage::EventMessage(payload))
+            }
+            11 => {
+                let payload = RPCInvoke::jaw_read(reader)?;
+                Ok(MainSequenceMessage::RPCInvoke(payload))
+            }
+            12 => {
+                let payload = RPCReply::jaw_read(reader)?;
+                Ok(MainSequenceMessage::RPCReply(payload))
+            }
+            13 => {
                 let payload = RPCCancel::jaw_read(reader)?;
-                Ok(MainSequenceMessage::RPCCancel_8(payload))
+                Ok(MainSequenceMessage::RPCCancel(payload))
             }
             _ => Err(invalid_data(format!(
                 "unknown tag for MainSequenceMessage: {tag}"
@@ -15491,36 +16114,56 @@ impl JawWrite for MainSequenceMessageDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MainSequenceMessageDiscriminant::Transaction_1 => {
+            MainSequenceMessageDiscriminant::JoinRequest => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::ProposedChangeTransaction_2 => {
+            MainSequenceMessageDiscriminant::PeerJoined => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::ProposedTransactionReply_3 => {
+            MainSequenceMessageDiscriminant::JoinRejected => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::RPCInvoke_4 => {
+            MainSequenceMessageDiscriminant::PeerDisconnectNotice => {
                 (4u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::RPCReply_5 => {
+            MainSequenceMessageDiscriminant::PeersDisconnected => {
                 (5u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::InitialStateComplete_6 => {
+            MainSequenceMessageDiscriminant::SnapshotBegin => {
                 (6u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::EventMessage_7 => {
+            MainSequenceMessageDiscriminant::SnapshotBatch => {
                 (7u8).jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageDiscriminant::RPCCancel_8 => {
+            MainSequenceMessageDiscriminant::SnapshotComplete => {
                 (8u8).jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageDiscriminant::ContentBatch => {
+                (9u8).jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageDiscriminant::EventMessage => {
+                (10u8).jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageDiscriminant::RPCInvoke => {
+                (11u8).jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageDiscriminant::RPCReply => {
+                (12u8).jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageDiscriminant::RPCCancel => {
+                (13u8).jaw_write(writer)?;
                 Ok(())
             }
         }
@@ -15530,43 +16173,68 @@ impl JawWrite for MainSequenceMessage {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MainSequenceMessage::Transaction_1(inner) => {
+            MainSequenceMessage::JoinRequest(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::ProposedChangeTransaction_2(inner) => {
+            MainSequenceMessage::PeerJoined(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::ProposedTransactionReply_3(inner) => {
+            MainSequenceMessage::JoinRejected(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::RPCInvoke_4(inner) => {
+            MainSequenceMessage::PeerDisconnectNotice(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::RPCReply_5(inner) => {
+            MainSequenceMessage::PeersDisconnected(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::InitialStateComplete_6(inner) => {
+            MainSequenceMessage::SnapshotBegin(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::EventMessage_7(inner) => {
+            MainSequenceMessage::SnapshotBatch(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessage::RPCCancel_8(inner) => {
+            MainSequenceMessage::SnapshotComplete(inner) => {
                 (8u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessage::ContentBatch(inner) => {
+                (9u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessage::EventMessage(inner) => {
+                (10u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessage::RPCInvoke(inner) => {
+                (11u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessage::RPCReply(inner) => {
+                (12u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessage::RPCCancel(inner) => {
+                (13u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
@@ -15577,115 +16245,192 @@ impl<'a> JawWrite for MainSequenceMessageView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            MainSequenceMessageView::TransactionView_1(inner) => {
+            MainSequenceMessageView::JoinRequest(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::ProposedChangeTransactionView_2(inner) => {
+            MainSequenceMessageView::PeerJoined(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::ProposedTransactionReplyView_3(inner) => {
+            MainSequenceMessageView::JoinRejected(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::RPCInvokeView_4(inner) => {
+            MainSequenceMessageView::PeerDisconnectNotice(inner) => {
                 (4u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::RPCReplyView_5(inner) => {
+            MainSequenceMessageView::PeersDisconnected(inner) => {
                 (5u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::InitialStateCompleteView_6(inner) => {
+            MainSequenceMessageView::SnapshotBegin(inner) => {
                 (6u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::EventMessageView_7(inner) => {
+            MainSequenceMessageView::SnapshotBatch(inner) => {
                 (7u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            MainSequenceMessageView::RPCCancelView_8(inner) => {
+            MainSequenceMessageView::SnapshotComplete(inner) => {
                 (8u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageView::ContentBatch(inner) => {
+                (9u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageView::EventMessage(inner) => {
+                (10u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageView::RPCInvoke(inner) => {
+                (11u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageView::RPCReply(inner) => {
+                (12u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            MainSequenceMessageView::RPCCancel(inner) => {
+                (13u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
         }
     }
 }
-#[repr(C, packed(1))]
-pub struct OOBAssetID {
-    pub id: u64,
-}
-impl std::fmt::Debug for OOBAssetID {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let id = unsafe { (&raw const self.id).read_unaligned() };
-        f.debug_struct("OOBAssetID").field("id", &id).finish()
-    }
-}
-impl Clone for OOBAssetID {
-    fn clone(&self) -> Self {
-        *bytemuck::from_bytes(bytemuck::bytes_of(self))
-    }
-}
-impl PartialEq for OOBAssetID {
-    fn eq(&self, other: &Self) -> bool {
-        return { self.id } == { other.id };
-    }
-}
-impl Copy for OOBAssetID {}
-unsafe impl bytemuck::Zeroable for OOBAssetID {}
-unsafe impl bytemuck::Pod for OOBAssetID {}
-impl Default for OOBAssetID {
-    fn default() -> Self {
-        <OOBAssetID as bytemuck::Zeroable>::zeroed()
-    }
-}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SHA256Digest(pub [u8; 32]);
 
-impl JawRead for OOBAssetID {
+#[derive(Debug, PartialEq)]
+pub struct SHA256DigestView<'a>(pub &'a [u8]);
+
+impl JawRead for SHA256Digest {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut tmp = <OOBAssetID as bytemuck::Zeroable>::zeroed();
-        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
-        Ok(tmp)
+        let mut out: [u8; 32] = Default::default();
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
     }
 }
-impl JawWrite for OOBAssetID {
+impl JawWrite for SHA256Digest {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        writer.write_all(bytemuck::bytes_of(self))
+        SHA256DigestView(&self.0).jaw_write(writer)
+    }
+}
+impl<'a> JawWrite for SHA256DigestView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        if self.0.len() != 32 {
+            return Err(invalid_data("unexpected fixed array length"));
+        }
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct OOBLinkToken {
+    pub bytes: SHA256Digest,
+}
+#[derive(Debug, PartialEq)]
+pub struct OOBLinkTokenView<'a> {
+    pub bytes: SHA256DigestView<'a>,
+}
+
+impl JawRead for OOBLinkToken {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let bytes = SHA256Digest::jaw_read(reader)?;
+        Ok(OOBLinkToken { bytes })
+    }
+}
+impl JawWrite for OOBLinkToken {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.bytes.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for OOBLinkTokenView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.bytes.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct OOBContent {
+    pub byte_size: u64,
+    pub sha256: SHA256Digest,
+}
+#[derive(Debug, PartialEq)]
+pub struct OOBContentView<'a> {
+    pub byte_size: u64,
+    pub sha256: SHA256DigestView<'a>,
+}
+
+impl JawRead for OOBContent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let byte_size = u64::jaw_read(reader)?;
+        let sha256 = SHA256Digest::jaw_read(reader)?;
+        Ok(OOBContent { byte_size, sha256 })
+    }
+}
+impl JawWrite for OOBContent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.byte_size.jaw_write(writer)?;
+        self.sha256.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for OOBContentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.byte_size.jaw_write(writer)?;
+        self.sha256.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[repr(u8)]
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BufferSourceDiscriminant {
-    InlineContent_0 = 0,
-    BufferFromURL_1 = 1,
-    OOBAssetID_2 = 2,
+    Inline = 0,
+    URL = 1,
+    OOB = 2,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum BufferSource {
-    InlineContent_0(InlineContent),
-    BufferFromURL_1(BufferFromURL),
-    OOBAssetID_2(OOBAssetID),
+    Inline(InlineContent),
+    URL(BufferFromURL),
+    OOB(OOBContent),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BufferSourceView<'a> {
-    InlineContentView_0(&'a InlineContentView<'a>),
-    BufferFromURLView_1(&'a BufferFromURLView<'a>),
-    OOBAssetID_2(&'a OOBAssetID),
+    Inline(&'a InlineContentView<'a>),
+    URL(&'a BufferFromURLView<'a>),
+    OOB(&'a OOBContentView<'a>),
 }
 
 impl JawRead for BufferSourceDiscriminant {
@@ -15693,9 +16438,9 @@ impl JawRead for BufferSourceDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(BufferSourceDiscriminant::InlineContent_0),
-            1 => Ok(BufferSourceDiscriminant::BufferFromURL_1),
-            2 => Ok(BufferSourceDiscriminant::OOBAssetID_2),
+            0 => Ok(BufferSourceDiscriminant::Inline),
+            1 => Ok(BufferSourceDiscriminant::URL),
+            2 => Ok(BufferSourceDiscriminant::OOB),
             _ => Err(invalid_data(format!(
                 "unknown tag for BufferSourceDiscriminant: {tag}"
             ))),
@@ -15709,15 +16454,15 @@ impl JawRead for BufferSource {
         match tag {
             0 => {
                 let payload = InlineContent::jaw_read(reader)?;
-                Ok(BufferSource::InlineContent_0(payload))
+                Ok(BufferSource::Inline(payload))
             }
             1 => {
                 let payload = BufferFromURL::jaw_read(reader)?;
-                Ok(BufferSource::BufferFromURL_1(payload))
+                Ok(BufferSource::URL(payload))
             }
             2 => {
-                let payload = OOBAssetID::jaw_read(reader)?;
-                Ok(BufferSource::OOBAssetID_2(payload))
+                let payload = OOBContent::jaw_read(reader)?;
+                Ok(BufferSource::OOB(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for BufferSource: {tag}"))),
         }
@@ -15727,15 +16472,15 @@ impl JawWrite for BufferSourceDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            BufferSourceDiscriminant::InlineContent_0 => {
+            BufferSourceDiscriminant::Inline => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            BufferSourceDiscriminant::BufferFromURL_1 => {
+            BufferSourceDiscriminant::URL => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            BufferSourceDiscriminant::OOBAssetID_2 => {
+            BufferSourceDiscriminant::OOB => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -15746,17 +16491,17 @@ impl JawWrite for BufferSource {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            BufferSource::InlineContent_0(inner) => {
+            BufferSource::Inline(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            BufferSource::BufferFromURL_1(inner) => {
+            BufferSource::URL(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            BufferSource::OOBAssetID_2(inner) => {
+            BufferSource::OOB(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -15768,17 +16513,17 @@ impl<'a> JawWrite for BufferSourceView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            BufferSourceView::InlineContentView_0(inner) => {
+            BufferSourceView::Inline(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            BufferSourceView::BufferFromURLView_1(inner) => {
+            BufferSourceView::URL(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            BufferSourceView::OOBAssetID_2(inner) => {
+            BufferSourceView::OOB(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -15821,193 +16566,134 @@ impl<'a> JawWrite for BufferAssetView<'a> {
         Ok(())
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct OOBSessionToken(pub [u8; 32]);
-
+#[derive(Debug, Clone, PartialEq)]
+pub struct OOBLinkIntroduction {
+    pub token: OOBLinkToken,
+}
 #[derive(Debug, PartialEq)]
-pub struct OOBSessionTokenView<'a>(pub &'a [u8]);
+pub struct OOBLinkIntroductionView<'a> {
+    pub token: OOBLinkTokenView<'a>,
+}
 
-impl JawRead for OOBSessionToken {
+impl JawRead for OOBLinkIntroduction {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut out: [u8; 32] = Default::default();
-        reader.read_exact(&mut out)?;
-        Ok(Self(out))
+        let token = OOBLinkToken::jaw_read(reader)?;
+        Ok(OOBLinkIntroduction { token })
     }
 }
-impl JawWrite for OOBSessionToken {
+impl JawWrite for OOBLinkIntroduction {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        OOBSessionTokenView(&self.0).jaw_write(writer)
+        self.token.jaw_write(writer)?;
+        Ok(())
     }
 }
-impl<'a> JawWrite for OOBSessionTokenView<'a> {
+impl<'a> JawWrite for OOBLinkIntroductionView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        if self.0.len() != 32 {
-            return Err(invalid_data("unexpected fixed array length"));
-        }
-        writer.write_all(bytemuck::cast_slice(self.0))?;
+        self.token.jaw_write(writer)?;
         Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct OOBRequestContent {
-    pub token: OOBSessionToken,
-    pub asset_id: OOBAssetID,
+pub struct OOBFetchRequest {
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContent,
 }
 #[derive(Debug, PartialEq)]
-pub struct OOBRequestContentView<'a> {
-    pub token: OOBSessionTokenView<'a>,
-    pub asset_id: OOBAssetID,
+pub struct OOBFetchRequestView<'a> {
+    pub source: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContentView<'a>,
 }
 
-impl JawRead for OOBRequestContent {
+impl JawRead for OOBFetchRequest {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let token = OOBSessionToken::jaw_read(reader)?;
-        let asset_id = OOBAssetID::jaw_read(reader)?;
-        Ok(OOBRequestContent { token, asset_id })
+        let source = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let request_id = u32::jaw_read(reader)?;
+        let content = OOBContent::jaw_read(reader)?;
+        Ok(OOBFetchRequest {
+            source,
+            destination,
+            request_id,
+            content,
+        })
     }
 }
-impl JawWrite for OOBRequestContent {
+impl JawWrite for OOBFetchRequest {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.token.jaw_write(writer)?;
-        self.asset_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
         Ok(())
     }
 }
-impl<'a> JawWrite for OOBRequestContentView<'a> {
+impl<'a> JawWrite for OOBFetchRequestView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.token.jaw_write(writer)?;
-        self.asset_id.jaw_write(writer)?;
+        self.source.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
         Ok(())
     }
 }
-#[repr(u8)]
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OOBRequestDiscriminant {
-    OOBRequestContent_0 = 0,
-}
-
-#[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
-pub enum OOBRequest {
-    OOBRequestContent_0(OOBRequestContent),
+pub struct OOBFetchSuccess {
+    pub responder: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContent,
+}
+#[derive(Debug, PartialEq)]
+pub struct OOBFetchSuccessView<'a> {
+    pub responder: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContentView<'a>,
 }
 
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum OOBRequestView<'a> {
-    OOBRequestContentView_0(&'a OOBRequestContentView<'a>),
-}
-
-impl JawRead for OOBRequestDiscriminant {
+impl JawRead for OOBFetchSuccess {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let tag = u8::jaw_read(reader)?;
-        match tag {
-            0 => Ok(OOBRequestDiscriminant::OOBRequestContent_0),
-            _ => Err(invalid_data(format!(
-                "unknown tag for OOBRequestDiscriminant: {tag}"
-            ))),
-        }
+        let responder = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let request_id = u32::jaw_read(reader)?;
+        let content = OOBContent::jaw_read(reader)?;
+        Ok(OOBFetchSuccess {
+            responder,
+            destination,
+            request_id,
+            content,
+        })
     }
 }
-impl JawRead for OOBRequest {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let tag = u8::jaw_read(reader)?;
-        match tag {
-            0 => {
-                let payload = OOBRequestContent::jaw_read(reader)?;
-                Ok(OOBRequest::OOBRequestContent_0(payload))
-            }
-            _ => Err(invalid_data(format!("unknown tag for OOBRequest: {tag}"))),
-        }
-    }
-}
-impl JawWrite for OOBRequestDiscriminant {
+impl JawWrite for OOBFetchSuccess {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBRequestDiscriminant::OOBRequestContent_0 => {
-                (0u8).jaw_write(writer)?;
-                Ok(())
-            }
-        }
+        self.responder.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
+        Ok(())
     }
 }
-impl JawWrite for OOBRequest {
+impl<'a> JawWrite for OOBFetchSuccessView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBRequest::OOBRequestContent_0(inner) => {
-                (0u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-        }
-    }
-}
-impl<'a> JawWrite for OOBRequestView<'a> {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBRequestView::OOBRequestContentView_0(inner) => {
-                (0u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-        }
-    }
-}
-#[repr(C, packed(1))]
-pub struct OOBReplyHeader {
-    pub asset_id: OOBAssetID,
-}
-impl std::fmt::Debug for OOBReplyHeader {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let asset_id = unsafe { (&raw const self.asset_id).read_unaligned() };
-        f.debug_struct("OOBReplyHeader")
-            .field("asset_id", &asset_id)
-            .finish()
-    }
-}
-impl Clone for OOBReplyHeader {
-    fn clone(&self) -> Self {
-        *bytemuck::from_bytes(bytemuck::bytes_of(self))
-    }
-}
-impl PartialEq for OOBReplyHeader {
-    fn eq(&self, other: &Self) -> bool {
-        return { self.asset_id } == { other.asset_id };
-    }
-}
-impl Copy for OOBReplyHeader {}
-unsafe impl bytemuck::Zeroable for OOBReplyHeader {}
-unsafe impl bytemuck::Pod for OOBReplyHeader {}
-impl Default for OOBReplyHeader {
-    fn default() -> Self {
-        <OOBReplyHeader as bytemuck::Zeroable>::zeroed()
-    }
-}
-
-impl JawRead for OOBReplyHeader {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let mut tmp = <OOBReplyHeader as bytemuck::Zeroable>::zeroed();
-        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
-        Ok(tmp)
-    }
-}
-impl JawWrite for OOBReplyHeader {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        writer.write_all(bytemuck::bytes_of(self))
+        self.responder.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -16069,66 +16755,57 @@ impl<'a> JawWrite for OOBStringView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct OOBReplySuccess {
-    pub header: OOBReplyHeader,
-}
-#[derive(Debug, PartialEq)]
-pub struct OOBReplySuccessView {
-    pub header: OOBReplyHeader,
-}
-
-impl JawRead for OOBReplySuccess {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let header = OOBReplyHeader::jaw_read(reader)?;
-        Ok(OOBReplySuccess { header })
-    }
-}
-impl JawWrite for OOBReplySuccess {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.header.jaw_write(writer)?;
-        Ok(())
-    }
-}
-impl JawWrite for OOBReplySuccessView {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.header.jaw_write(writer)?;
-        Ok(())
-    }
-}
-#[derive(Debug, Clone, PartialEq)]
-pub struct OOBReplyFailure {
-    pub asset_id: OOBAssetID,
+pub struct OOBFetchFailure {
+    pub responder: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContent,
     pub reason: OOBString,
 }
 #[derive(Debug, PartialEq)]
-pub struct OOBReplyFailureView<'a> {
-    pub asset_id: OOBAssetID,
+pub struct OOBFetchFailureView<'a> {
+    pub responder: NodeID,
+    pub destination: NodeID,
+    pub request_id: u32,
+    pub content: OOBContentView<'a>,
     pub reason: OOBStringView<'a>,
 }
 
-impl JawRead for OOBReplyFailure {
+impl JawRead for OOBFetchFailure {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let asset_id = OOBAssetID::jaw_read(reader)?;
+        let responder = NodeID::jaw_read(reader)?;
+        let destination = NodeID::jaw_read(reader)?;
+        let request_id = u32::jaw_read(reader)?;
+        let content = OOBContent::jaw_read(reader)?;
         let reason = OOBString::jaw_read(reader)?;
-        Ok(OOBReplyFailure { asset_id, reason })
+        Ok(OOBFetchFailure {
+            responder,
+            destination,
+            request_id,
+            content,
+            reason,
+        })
     }
 }
-impl JawWrite for OOBReplyFailure {
+impl JawWrite for OOBFetchFailure {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.asset_id.jaw_write(writer)?;
+        self.responder.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
         self.reason.jaw_write(writer)?;
         Ok(())
     }
 }
-impl<'a> JawWrite for OOBReplyFailureView<'a> {
+impl<'a> JawWrite for OOBFetchFailureView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.asset_id.jaw_write(writer)?;
+        self.responder.jaw_write(writer)?;
+        self.destination.jaw_write(writer)?;
+        self.request_id.jaw_write(writer)?;
+        self.content.jaw_write(writer)?;
         self.reason.jaw_write(writer)?;
         Ok(())
     }
@@ -16136,98 +16813,142 @@ impl<'a> JawWrite for OOBReplyFailureView<'a> {
 #[repr(u8)]
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OOBReplyDiscriminant {
-    OOBReplySuccess_0 = 0,
-    OOBReplyFailure_1 = 1,
+pub enum OOBMessageDiscriminant {
+    LinkIntroduction = 0,
+    FetchRequest = 1,
+    FetchSuccess = 2,
+    FetchFailure = 3,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
-pub enum OOBReply {
-    OOBReplySuccess_0(OOBReplySuccess),
-    OOBReplyFailure_1(OOBReplyFailure),
+pub enum OOBMessage {
+    LinkIntroduction(OOBLinkIntroduction),
+    FetchRequest(OOBFetchRequest),
+    FetchSuccess(OOBFetchSuccess),
+    FetchFailure(OOBFetchFailure),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum OOBReplyView<'a> {
-    OOBReplySuccessView_0(&'a OOBReplySuccess),
-    OOBReplyFailureView_1(&'a OOBReplyFailureView<'a>),
+pub enum OOBMessageView<'a> {
+    LinkIntroduction(&'a OOBLinkIntroductionView<'a>),
+    FetchRequest(&'a OOBFetchRequestView<'a>),
+    FetchSuccess(&'a OOBFetchSuccessView<'a>),
+    FetchFailure(&'a OOBFetchFailureView<'a>),
 }
 
-impl JawRead for OOBReplyDiscriminant {
+impl JawRead for OOBMessageDiscriminant {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(OOBReplyDiscriminant::OOBReplySuccess_0),
-            1 => Ok(OOBReplyDiscriminant::OOBReplyFailure_1),
+            0 => Ok(OOBMessageDiscriminant::LinkIntroduction),
+            1 => Ok(OOBMessageDiscriminant::FetchRequest),
+            2 => Ok(OOBMessageDiscriminant::FetchSuccess),
+            3 => Ok(OOBMessageDiscriminant::FetchFailure),
             _ => Err(invalid_data(format!(
-                "unknown tag for OOBReplyDiscriminant: {tag}"
+                "unknown tag for OOBMessageDiscriminant: {tag}"
             ))),
         }
     }
 }
-impl JawRead for OOBReply {
+impl JawRead for OOBMessage {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
             0 => {
-                let payload = OOBReplySuccess::jaw_read(reader)?;
-                Ok(OOBReply::OOBReplySuccess_0(payload))
+                let payload = OOBLinkIntroduction::jaw_read(reader)?;
+                Ok(OOBMessage::LinkIntroduction(payload))
             }
             1 => {
-                let payload = OOBReplyFailure::jaw_read(reader)?;
-                Ok(OOBReply::OOBReplyFailure_1(payload))
+                let payload = OOBFetchRequest::jaw_read(reader)?;
+                Ok(OOBMessage::FetchRequest(payload))
             }
-            _ => Err(invalid_data(format!("unknown tag for OOBReply: {tag}"))),
+            2 => {
+                let payload = OOBFetchSuccess::jaw_read(reader)?;
+                Ok(OOBMessage::FetchSuccess(payload))
+            }
+            3 => {
+                let payload = OOBFetchFailure::jaw_read(reader)?;
+                Ok(OOBMessage::FetchFailure(payload))
+            }
+            _ => Err(invalid_data(format!("unknown tag for OOBMessage: {tag}"))),
         }
     }
 }
-impl JawWrite for OOBReplyDiscriminant {
+impl JawWrite for OOBMessageDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBReplyDiscriminant::OOBReplySuccess_0 => {
+            OOBMessageDiscriminant::LinkIntroduction => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            OOBReplyDiscriminant::OOBReplyFailure_1 => {
+            OOBMessageDiscriminant::FetchRequest => {
                 (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessageDiscriminant::FetchSuccess => {
+                (2u8).jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessageDiscriminant::FetchFailure => {
+                (3u8).jaw_write(writer)?;
                 Ok(())
             }
         }
     }
 }
-impl JawWrite for OOBReply {
+impl JawWrite for OOBMessage {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBReply::OOBReplySuccess_0(inner) => {
+            OOBMessage::LinkIntroduction(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBReply::OOBReplyFailure_1(inner) => {
+            OOBMessage::FetchRequest(inner) => {
                 (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessage::FetchSuccess(inner) => {
+                (2u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessage::FetchFailure(inner) => {
+                (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
         }
     }
 }
-impl<'a> JawWrite for OOBReplyView<'a> {
+impl<'a> JawWrite for OOBMessageView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBReplyView::OOBReplySuccessView_0(inner) => {
+            OOBMessageView::LinkIntroduction(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBReplyView::OOBReplyFailureView_1(inner) => {
+            OOBMessageView::FetchRequest(inner) => {
                 (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessageView::FetchSuccess(inner) => {
+                (2u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            OOBMessageView::FetchFailure(inner) => {
+                (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
@@ -16468,66 +17189,15 @@ impl<'a> JawWrite for ProbeReplyView<'a> {
         Ok(())
     }
 }
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
-#[repr(transparent)]
-pub struct IntroductionFlags(u16);
-
-impl IntroductionFlags {
-    pub fn authority_request(&self) -> u8 {
-        ((self.0 >> 0) & 0x1) as u8
-    }
-    pub fn set_authority_request(&mut self, v: u8) {
-        let v = v as u16;
-        self.0 &= !(0x1 << 0);
-        self.0 |= (v & 0x1) << 0;
-    }
-}
-
-#[derive(Debug, PartialEq)]
-pub struct IntroductionFlagsUnpack {
-    pub authority_request: u8,
-}
-
-impl From<IntroductionFlagsUnpack> for IntroductionFlags {
-    fn from(value: IntroductionFlagsUnpack) -> Self {
-        let mut ret = Self::default();
-        ret.set_authority_request(value.authority_request);
-        ret
-    }
-}
-impl TryFrom<IntroductionFlags> for IntroductionFlagsUnpack {
-    type Error = std::io::Error;
-    fn try_from(value: IntroductionFlags) -> Result<Self, Self::Error> {
-        Ok(Self {
-            authority_request: value.authority_request(),
-        })
-    }
-}
-
-impl JawRead for IntroductionFlags {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        Ok(Self(u16::jaw_read(reader)?))
-    }
-}
-impl JawWrite for IntroductionFlags {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.0.jaw_write(writer)?;
-        Ok(())
-    }
-}
 #[derive(Debug, Clone, PartialEq)]
 pub struct IntroductionHeader {
     pub protocol_version: u16,
-    pub flags: IntroductionFlags,
     pub name: PreambleName,
     pub capabilities: PreambleCaps,
 }
 #[derive(Debug, PartialEq)]
 pub struct IntroductionHeaderView<'a> {
     pub protocol_version: u16,
-    pub flags: IntroductionFlags,
     pub name: PreambleNameView<'a>,
     pub capabilities: PreambleCapsView<'a>,
 }
@@ -16536,12 +17206,10 @@ impl JawRead for IntroductionHeader {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let protocol_version = u16::jaw_read(reader)?;
-        let flags = IntroductionFlags::jaw_read(reader)?;
         let name = PreambleName::jaw_read(reader)?;
         let capabilities = PreambleCaps::jaw_read(reader)?;
         Ok(IntroductionHeader {
             protocol_version,
-            flags,
             name,
             capabilities,
         })
@@ -16551,7 +17219,6 @@ impl JawWrite for IntroductionHeader {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.protocol_version.jaw_write(writer)?;
-        self.flags.jaw_write(writer)?;
         self.name.jaw_write(writer)?;
         self.capabilities.jaw_write(writer)?;
         Ok(())
@@ -16561,7 +17228,6 @@ impl<'a> JawWrite for IntroductionHeaderView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.protocol_version.jaw_write(writer)?;
-        self.flags.jaw_write(writer)?;
         self.name.jaw_write(writer)?;
         self.capabilities.jaw_write(writer)?;
         Ok(())
@@ -16827,25 +17493,25 @@ impl<'a> JawWrite for OOBUnixStreamEndpointView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OOBEndpointDiscriminant {
-    OOBWebSocketEndpoint_0 = 0,
-    OOBTCPEndpoint_1 = 1,
-    OOBUnixStreamEndpoint_2 = 2,
+    WebSocket = 0,
+    TCP = 1,
+    UnixStream = 2,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum OOBEndpoint {
-    OOBWebSocketEndpoint_0(OOBWebSocketEndpoint),
-    OOBTCPEndpoint_1(OOBTCPEndpoint),
-    OOBUnixStreamEndpoint_2(OOBUnixStreamEndpoint),
+    WebSocket(OOBWebSocketEndpoint),
+    TCP(OOBTCPEndpoint),
+    UnixStream(OOBUnixStreamEndpoint),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum OOBEndpointView<'a> {
-    OOBWebSocketEndpointView_0(&'a OOBWebSocketEndpointView<'a>),
-    OOBTCPEndpoint_1(&'a OOBTCPEndpoint),
-    OOBUnixStreamEndpointView_2(&'a OOBUnixStreamEndpointView<'a>),
+    WebSocket(&'a OOBWebSocketEndpointView<'a>),
+    TCP(&'a OOBTCPEndpoint),
+    UnixStream(&'a OOBUnixStreamEndpointView<'a>),
 }
 
 impl JawRead for OOBEndpointDiscriminant {
@@ -16853,9 +17519,9 @@ impl JawRead for OOBEndpointDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(OOBEndpointDiscriminant::OOBWebSocketEndpoint_0),
-            1 => Ok(OOBEndpointDiscriminant::OOBTCPEndpoint_1),
-            2 => Ok(OOBEndpointDiscriminant::OOBUnixStreamEndpoint_2),
+            0 => Ok(OOBEndpointDiscriminant::WebSocket),
+            1 => Ok(OOBEndpointDiscriminant::TCP),
+            2 => Ok(OOBEndpointDiscriminant::UnixStream),
             _ => Err(invalid_data(format!(
                 "unknown tag for OOBEndpointDiscriminant: {tag}"
             ))),
@@ -16869,15 +17535,15 @@ impl JawRead for OOBEndpoint {
         match tag {
             0 => {
                 let payload = OOBWebSocketEndpoint::jaw_read(reader)?;
-                Ok(OOBEndpoint::OOBWebSocketEndpoint_0(payload))
+                Ok(OOBEndpoint::WebSocket(payload))
             }
             1 => {
                 let payload = OOBTCPEndpoint::jaw_read(reader)?;
-                Ok(OOBEndpoint::OOBTCPEndpoint_1(payload))
+                Ok(OOBEndpoint::TCP(payload))
             }
             2 => {
                 let payload = OOBUnixStreamEndpoint::jaw_read(reader)?;
-                Ok(OOBEndpoint::OOBUnixStreamEndpoint_2(payload))
+                Ok(OOBEndpoint::UnixStream(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for OOBEndpoint: {tag}"))),
         }
@@ -16887,15 +17553,15 @@ impl JawWrite for OOBEndpointDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBEndpointDiscriminant::OOBWebSocketEndpoint_0 => {
+            OOBEndpointDiscriminant::WebSocket => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpointDiscriminant::OOBTCPEndpoint_1 => {
+            OOBEndpointDiscriminant::TCP => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpointDiscriminant::OOBUnixStreamEndpoint_2 => {
+            OOBEndpointDiscriminant::UnixStream => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -16906,17 +17572,17 @@ impl JawWrite for OOBEndpoint {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBEndpoint::OOBWebSocketEndpoint_0(inner) => {
+            OOBEndpoint::WebSocket(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpoint::OOBTCPEndpoint_1(inner) => {
+            OOBEndpoint::TCP(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpoint::OOBUnixStreamEndpoint_2(inner) => {
+            OOBEndpoint::UnixStream(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -16928,17 +17594,17 @@ impl<'a> JawWrite for OOBEndpointView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            OOBEndpointView::OOBWebSocketEndpointView_0(inner) => {
+            OOBEndpointView::WebSocket(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpointView::OOBTCPEndpoint_1(inner) => {
+            OOBEndpointView::TCP(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            OOBEndpointView::OOBUnixStreamEndpointView_2(inner) => {
+            OOBEndpointView::UnixStream(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -17011,25 +17677,25 @@ impl<'a> JawWrite for OOBEndpointsView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct OOBAssetChannels {
+pub struct OOBAssetChannel {
     pub endpoints: OOBEndpoints,
-    pub token: OOBSessionToken,
+    pub token: OOBLinkToken,
 }
 #[derive(Debug, PartialEq)]
-pub struct OOBAssetChannelsView<'a> {
+pub struct OOBAssetChannelView<'a> {
     pub endpoints: OOBEndpointsView<'a>,
-    pub token: OOBSessionTokenView<'a>,
+    pub token: OOBLinkTokenView<'a>,
 }
 
-impl JawRead for OOBAssetChannels {
+impl JawRead for OOBAssetChannel {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let endpoints = OOBEndpoints::jaw_read(reader)?;
-        let token = OOBSessionToken::jaw_read(reader)?;
-        Ok(OOBAssetChannels { endpoints, token })
+        let token = OOBLinkToken::jaw_read(reader)?;
+        Ok(OOBAssetChannel { endpoints, token })
     }
 }
-impl JawWrite for OOBAssetChannels {
+impl JawWrite for OOBAssetChannel {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.endpoints.jaw_write(writer)?;
@@ -17037,129 +17703,41 @@ impl JawWrite for OOBAssetChannels {
         Ok(())
     }
 }
-impl<'a> JawWrite for OOBAssetChannelsView<'a> {
+impl<'a> JawWrite for OOBAssetChannelView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.endpoints.jaw_write(writer)?;
         self.token.jaw_write(writer)?;
         Ok(())
-    }
-}
-#[repr(u8)]
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OOBAssetInfoDiscriminant {
-    void_0 = 0,
-    OOBAssetChannels_1 = 1,
-}
-
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, PartialEq)]
-pub enum OOBAssetInfo {
-    void_0,
-    OOBAssetChannels_1(OOBAssetChannels),
-}
-
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum OOBAssetInfoView<'a> {
-    void_0,
-    OOBAssetChannelsView_1(&'a OOBAssetChannelsView<'a>),
-}
-
-impl JawRead for OOBAssetInfoDiscriminant {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let tag = u8::jaw_read(reader)?;
-        match tag {
-            0 => Ok(OOBAssetInfoDiscriminant::void_0),
-            1 => Ok(OOBAssetInfoDiscriminant::OOBAssetChannels_1),
-            _ => Err(invalid_data(format!(
-                "unknown tag for OOBAssetInfoDiscriminant: {tag}"
-            ))),
-        }
-    }
-}
-impl JawRead for OOBAssetInfo {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let tag = u8::jaw_read(reader)?;
-        match tag {
-            0 => Ok(OOBAssetInfo::void_0),
-            1 => {
-                let payload = OOBAssetChannels::jaw_read(reader)?;
-                Ok(OOBAssetInfo::OOBAssetChannels_1(payload))
-            }
-            _ => Err(invalid_data(format!("unknown tag for OOBAssetInfo: {tag}"))),
-        }
-    }
-}
-impl JawWrite for OOBAssetInfoDiscriminant {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBAssetInfoDiscriminant::void_0 => {
-                (0u8).jaw_write(writer)?;
-                Ok(())
-            }
-            OOBAssetInfoDiscriminant::OOBAssetChannels_1 => {
-                (1u8).jaw_write(writer)?;
-                Ok(())
-            }
-        }
-    }
-}
-impl JawWrite for OOBAssetInfo {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBAssetInfo::void_0 => {
-                (0u8).jaw_write(writer)?;
-                Ok(())
-            }
-            OOBAssetInfo::OOBAssetChannels_1(inner) => {
-                (1u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-        }
-    }
-}
-impl<'a> JawWrite for OOBAssetInfoView<'a> {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        match self {
-            OOBAssetInfoView::void_0 => {
-                (0u8).jaw_write(writer)?;
-                Ok(())
-            }
-            OOBAssetInfoView::OOBAssetChannelsView_1(inner) => {
-                (1u8).jaw_write(writer)?;
-                inner.jaw_write(writer)?;
-                Ok(())
-            }
-        }
     }
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct IntroductionReply {
     pub header: IntroductionHeader,
-    pub large_assets: OOBAssetInfo,
+    pub parent_node: NodeID,
+    pub session_capabilities: PreambleCaps,
+    pub oob_assets: OOBAssetChannel,
 }
 #[derive(Debug, PartialEq)]
 pub struct IntroductionReplyView<'a> {
     pub header: IntroductionHeaderView<'a>,
-    pub large_assets: OOBAssetInfoView<'a>,
+    pub parent_node: NodeID,
+    pub session_capabilities: PreambleCapsView<'a>,
+    pub oob_assets: OOBAssetChannelView<'a>,
 }
 
 impl JawRead for IntroductionReply {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let header = IntroductionHeader::jaw_read(reader)?;
-        let large_assets = OOBAssetInfo::jaw_read(reader)?;
+        let parent_node = NodeID::jaw_read(reader)?;
+        let session_capabilities = PreambleCaps::jaw_read(reader)?;
+        let oob_assets = OOBAssetChannel::jaw_read(reader)?;
         Ok(IntroductionReply {
             header,
-            large_assets,
+            parent_node,
+            session_capabilities,
+            oob_assets,
         })
     }
 }
@@ -17167,7 +17745,9 @@ impl JawWrite for IntroductionReply {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.header.jaw_write(writer)?;
-        self.large_assets.jaw_write(writer)?;
+        self.parent_node.jaw_write(writer)?;
+        self.session_capabilities.jaw_write(writer)?;
+        self.oob_assets.jaw_write(writer)?;
         Ok(())
     }
 }
@@ -17175,7 +17755,9 @@ impl<'a> JawWrite for IntroductionReplyView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.header.jaw_write(writer)?;
-        self.large_assets.jaw_write(writer)?;
+        self.parent_node.jaw_write(writer)?;
+        self.session_capabilities.jaw_write(writer)?;
+        self.oob_assets.jaw_write(writer)?;
         Ok(())
     }
 }
@@ -17183,28 +17765,28 @@ impl<'a> JawWrite for IntroductionReplyView<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreMessageDiscriminant {
-    Probe_0 = 0,
-    ProbeReply_1 = 1,
-    Introduction_2 = 2,
-    IntroductionReply_3 = 3,
+    Probe = 0,
+    ProbeReply = 1,
+    Introduction = 2,
+    IntroductionReply = 3,
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum PreMessage {
-    Probe_0(Probe),
-    ProbeReply_1(ProbeReply),
-    Introduction_2(Introduction),
-    IntroductionReply_3(IntroductionReply),
+    Probe(Probe),
+    ProbeReply(ProbeReply),
+    Introduction(Introduction),
+    IntroductionReply(IntroductionReply),
 }
 
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PreMessageView<'a> {
-    ProbeView_0(&'a Probe),
-    ProbeReplyView_1(&'a ProbeReplyView<'a>),
-    IntroductionView_2(&'a IntroductionView<'a>),
-    IntroductionReplyView_3(&'a IntroductionReplyView<'a>),
+    Probe(&'a Probe),
+    ProbeReply(&'a ProbeReplyView<'a>),
+    Introduction(&'a IntroductionView<'a>),
+    IntroductionReply(&'a IntroductionReplyView<'a>),
 }
 
 impl JawRead for PreMessageDiscriminant {
@@ -17212,10 +17794,10 @@ impl JawRead for PreMessageDiscriminant {
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
         let tag = u8::jaw_read(reader)?;
         match tag {
-            0 => Ok(PreMessageDiscriminant::Probe_0),
-            1 => Ok(PreMessageDiscriminant::ProbeReply_1),
-            2 => Ok(PreMessageDiscriminant::Introduction_2),
-            3 => Ok(PreMessageDiscriminant::IntroductionReply_3),
+            0 => Ok(PreMessageDiscriminant::Probe),
+            1 => Ok(PreMessageDiscriminant::ProbeReply),
+            2 => Ok(PreMessageDiscriminant::Introduction),
+            3 => Ok(PreMessageDiscriminant::IntroductionReply),
             _ => Err(invalid_data(format!(
                 "unknown tag for PreMessageDiscriminant: {tag}"
             ))),
@@ -17229,19 +17811,19 @@ impl JawRead for PreMessage {
         match tag {
             0 => {
                 let payload = Probe::jaw_read(reader)?;
-                Ok(PreMessage::Probe_0(payload))
+                Ok(PreMessage::Probe(payload))
             }
             1 => {
                 let payload = ProbeReply::jaw_read(reader)?;
-                Ok(PreMessage::ProbeReply_1(payload))
+                Ok(PreMessage::ProbeReply(payload))
             }
             2 => {
                 let payload = Introduction::jaw_read(reader)?;
-                Ok(PreMessage::Introduction_2(payload))
+                Ok(PreMessage::Introduction(payload))
             }
             3 => {
                 let payload = IntroductionReply::jaw_read(reader)?;
-                Ok(PreMessage::IntroductionReply_3(payload))
+                Ok(PreMessage::IntroductionReply(payload))
             }
             _ => Err(invalid_data(format!("unknown tag for PreMessage: {tag}"))),
         }
@@ -17251,19 +17833,19 @@ impl JawWrite for PreMessageDiscriminant {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            PreMessageDiscriminant::Probe_0 => {
+            PreMessageDiscriminant::Probe => {
                 (0u8).jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageDiscriminant::ProbeReply_1 => {
+            PreMessageDiscriminant::ProbeReply => {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageDiscriminant::Introduction_2 => {
+            PreMessageDiscriminant::Introduction => {
                 (2u8).jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageDiscriminant::IntroductionReply_3 => {
+            PreMessageDiscriminant::IntroductionReply => {
                 (3u8).jaw_write(writer)?;
                 Ok(())
             }
@@ -17274,22 +17856,22 @@ impl JawWrite for PreMessage {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            PreMessage::Probe_0(inner) => {
+            PreMessage::Probe(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessage::ProbeReply_1(inner) => {
+            PreMessage::ProbeReply(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessage::Introduction_2(inner) => {
+            PreMessage::Introduction(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessage::IntroductionReply_3(inner) => {
+            PreMessage::IntroductionReply(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
@@ -17301,22 +17883,22 @@ impl<'a> JawWrite for PreMessageView<'a> {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         match self {
-            PreMessageView::ProbeView_0(inner) => {
+            PreMessageView::Probe(inner) => {
                 (0u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageView::ProbeReplyView_1(inner) => {
+            PreMessageView::ProbeReply(inner) => {
                 (1u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageView::IntroductionView_2(inner) => {
+            PreMessageView::Introduction(inner) => {
                 (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
-            PreMessageView::IntroductionReplyView_3(inner) => {
+            PreMessageView::IntroductionReply(inner) => {
                 (3u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
