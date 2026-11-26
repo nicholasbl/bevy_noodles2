@@ -11,7 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Bevy system dependencies
-        run: sudo apt-get update && sudo apt-get install --yes libasound2-dev libudev-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libasound2-dev libudev-dev libwayland-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
