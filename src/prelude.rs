@@ -2,16 +2,20 @@
 
 pub use crate::{
     N2Plugin,
+    animation::{N2AnimLayer, N2Animator},
     asset::{AssetTypeKey, N2AssetId},
     component::{N2BatchStats, N2Publish, NoN2Publish},
     core::{
-        BufferClass, BufferDelivery, BufferDeliverySettings, CoreAssets, N2Buffer,
-        N2BufferPublisher, N2Image, N2PbrMaterial, N2PbrMaterialFeatureSet,
+        BufferClass, BufferDelivery, BufferDeliverySettings, CoreAssets, N2AnimSampler,
+        N2Animation, N2Buffer, N2BufferPublisher, N2Image, N2ParameterValueProposal, N2PbrMaterial,
+        N2PbrMaterialFeatureSet, N2ProposalTarget, N2Transform, N2TransformProposal,
     },
     entity::{N2Entities, N2Entity},
+    event::{N2Event, N2EventDefinition, N2EventRegistry, N2EventSettings, N2EventWriter},
+    parameter::{N2Global, N2ParamDefinition, N2ParamState, N2Parameter, N2ParameterRoot},
     peer::{
-        N2Ownership, N2ParentEndpoint, N2PeerIdentity, N2PeerRecord, N2SessionPhase, N2SessionRole,
-        N2SessionRoster, N2SessionStatus, replicated_asset_handle,
+        N2Ownership, N2ParentEndpoint, N2PeerIdentity, N2PeerRecord, N2SessionClock,
+        N2SessionPhase, N2SessionRole, N2SessionRoster, N2SessionStatus, replicated_asset_handle,
     },
     peer_transport::{N2OobSettings, N2TransportPlugin, N2TransportStatus, N2TransportTimeouts},
     rpc::{

@@ -104,12 +104,11 @@ fn encode_content_batch(
     u32::try_from(operation_count)
         .context("counting content operations")?
         .jaw_write(&mut output)?;
-    encode_asset_modifies(world, &mut output)?;
-
     if !scratch.created_entities.is_empty() {
         0u8.jaw_write(&mut output)?;
         write_entity_list(&scratch.created_entities, &mut output)?;
     }
+    encode_asset_modifies(world, &mut output)?;
     for batch in &scratch.components {
         if !batch.removed.is_empty() {
             3u8.jaw_write(&mut output)?;
@@ -210,8 +209,6 @@ pub(crate) fn encode_snapshot_batch(world: &World) -> Result<Option<Vec<u8>>> {
     7u8.jaw_write(&mut output)?;
     let count_offset = output.len();
     0u32.jaw_write(&mut output)?;
-    encode_snapshot_asset_modifies(world, &mut output)?;
-
     let entities = world.resource::<crate::entity::N2Entities>();
     if entities.live_count() != 0 {
         0u8.jaw_write(&mut output)?;
@@ -221,6 +218,7 @@ pub(crate) fn encode_snapshot_batch(world: &World) -> Result<Option<Vec<u8>>> {
         }
         operation_count += 1;
     }
+    encode_snapshot_asset_modifies(world, &mut output)?;
     for registration in &world.resource::<N2ComponentRegistry>().registrations {
         let operation_offset = output.len();
         2u8.jaw_write(&mut output)?;
@@ -237,7 +235,20 @@ pub(crate) fn encode_snapshot_batch(world: &World) -> Result<Option<Vec<u8>>> {
             }
             let entry_offset = output.len();
             id.to_wire().jaw_write(&mut output)?;
-            if registration.encode(world, entity, &mut output)? {
+            // Use the current estimate for the joining peer's clock anchor.
+            // Periodic ContentBatches still publish only the owner's samples.
+            let clock_sample = (id.to_bits() == 0
+                && registration.key.identifier == crate::generated::CORE_COMP_SESSION_TIME
+                && registration.key.extension == crate::generated::EXTENSION_CORE)
+                .then(|| world.resource::<crate::peer::N2SessionClock>().seconds())
+                .flatten();
+            let encoded = if let Some(session_time) = clock_sample {
+                crate::generated::SessionTimeComponent { session_time }.jaw_write(&mut output)?;
+                true
+            } else {
+                registration.encode(world, entity, &mut output)?
+            };
+            if encoded {
                 component_count += 1;
             } else {
                 output.truncate(entry_offset);

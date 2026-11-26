@@ -132,6 +132,8 @@ struct PreparedMeshGeometry {
     position: PositionAttribute,
     index: UncompressedIndex,
     normal: NormalAttribute,
+    uv_0: UVAttribute,
+    uv_1: UVAttribute,
 }
 
 fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
@@ -181,6 +183,30 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
         NormalAttribute::default()
     };
 
+    let mut append_uv = |attribute| -> Option<UVAttribute> {
+        let Some(VertexAttributeValues::Float32x2(values)) = mesh.attribute(attribute) else {
+            return None;
+        };
+        if values.len() != positions.len() {
+            return None;
+        }
+        let offset = u32::try_from(content.len()).ok()?;
+        for uv in values {
+            for coordinate in uv {
+                content.extend_from_slice(&coordinate.to_le_bytes());
+            }
+        }
+        Some(UVAttribute {
+            common: generated::UncompressedAttribCommon {
+                view_byte_offset: offset,
+                vertex_stride: 8,
+            },
+            format: generated::UVFormat::float2,
+        })
+    };
+    let uv_0 = append_uv(Mesh::ATTRIBUTE_UV_0);
+    let uv_1 = append_uv(Mesh::ATTRIBUTE_UV_1);
+
     let index_offset = u32::try_from(content.len()).ok()?;
     let (index_format, index_count) = match mesh.indices() {
         None => (generated::IndexFormat::None, 0),
@@ -208,8 +234,8 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
         format: index_format,
         has_normal: u8::from(normals.is_some()),
         has_tangent: 0,
-        has_uv_0: 0,
-        has_uv_1: 0,
+        has_uv_0: u8::from(uv_0.is_some()),
+        has_uv_1: u8::from(uv_1.is_some()),
         has_joint_0: 0,
         has_joint_1: 0,
         has_weight_0: 0,
@@ -245,6 +271,8 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
             index_count,
         },
         normal,
+        uv_0: uv_0.unwrap_or_default(),
+        uv_1: uv_1.unwrap_or_default(),
     })
 }
 
@@ -375,8 +403,8 @@ fn prepare_bevy_meshes(
             index: geometry.index,
             normal: geometry.normal,
             tangent: Default::default(),
-            uv_0: Default::default(),
-            uv_1: Default::default(),
+            uv_0: geometry.uv_0,
+            uv_1: geometry.uv_1,
             joint_0: Default::default(),
             joint_1: Default::default(),
             weight_0: Default::default(),

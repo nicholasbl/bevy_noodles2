@@ -1,0 +1,258 @@
+//! Transient session broadcasts with observers on replicated registry entities.
+
+use std::io::Cursor;
+
+use bevy::{
+    ecs::{
+        error::{ContextExt, Result},
+        system::SystemParam,
+    },
+    prelude::*,
+};
+
+use crate::{
+    component::{ComponentTypeKey, N2Component, N2ComponentAppExt, N2Sync, N2SyncSet},
+    entity::N2Entities,
+    generated::{self as wire, Any, JawRead, JawWrite},
+    peer::{
+        IncomingDecodeContext, IncomingMirrorContext, N2IncomingAppExt, N2IncomingComponent,
+        N2OutboundFrame, N2OutboundQueue, N2Route, N2SessionPhase, N2SessionRoster,
+        N2SessionRoutes, N2SessionStatus, UpstreamEncodeContext,
+    },
+};
+
+/// A definition ID is scoped to one registry. Keep its meaning stable for
+/// the life of the registry, including after removing the definition.
+#[derive(Clone, Debug, PartialEq)]
+pub struct N2EventDefinition(pub wire::EventDefinition);
+
+impl N2EventDefinition {
+    pub fn new(id: u16, name: impl Into<String>) -> Self {
+        Self(wire::EventDefinition {
+            definition_identifier: id,
+            name: wire::EventName(name.into().into_bytes()),
+            description: wire::DescriptionText(Vec::new()),
+            semantic_tags: wire::SemanticTagList(Vec::new()),
+            arguments: wire::EventArgumentHintList(Vec::new()),
+        })
+    }
+}
+
+/// Replicated event definitions. Each registry must have unique IDs and names.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct N2EventRegistry(pub wire::EventRegistryComponent);
+
+impl N2EventRegistry {
+    pub fn new(definitions: impl IntoIterator<Item = N2EventDefinition>) -> Self {
+        Self(wire::EventRegistryComponent {
+            events: wire::EventDefinitionList(
+                definitions.into_iter().map(|value| value.0).collect(),
+            ),
+        })
+    }
+
+    pub fn definitions(&self) -> &[wire::EventDefinition] {
+        &self.0.events.0
+    }
+
+    pub fn definition(&self, id: u16) -> Option<&wire::EventDefinition> {
+        self.definitions()
+            .iter()
+            .find(|value| value.definition_identifier == id)
+    }
+}
+
+impl N2Component for N2EventRegistry {
+    const TYPE: ComponentTypeKey =
+        ComponentTypeKey::new(wire::EXTENSION_CORE, wire::CORE_COMP_EVENT_REGISTRY);
+
+    fn encode(&self, _: &World, output: &mut Vec<u8>) -> Result<()> {
+        Ok(self.0.jaw_write(output)?)
+    }
+}
+
+impl N2IncomingComponent for N2EventRegistry {
+    type Component = Self;
+    const TYPE: ComponentTypeKey = <Self as N2Component>::TYPE;
+
+    fn decode(reader: &mut Cursor<&[u8]>, _: &IncomingDecodeContext<'_>) -> Result<Self> {
+        Ok(Self(wire::EventRegistryComponent::jaw_read(reader)?))
+    }
+
+    fn mirror(source: &Self, _: &IncomingMirrorContext<'_>) -> Result<Self> {
+        Ok(source.clone())
+    }
+
+    fn encode_upstream(
+        source: &Self,
+        _: &UpstreamEncodeContext<'_>,
+        output: &mut Vec<u8>,
+    ) -> Result<()> {
+        Ok(source.0.jaw_write(output)?)
+    }
+}
+
+/// Delivered once on the local replica of the registry, including on the emitter.
+#[derive(EntityEvent, Debug)]
+pub struct N2Event {
+    pub entity: Entity,
+    pub definition: u16,
+    pub source: u32,
+    pub arguments: Vec<Any>,
+}
+
+#[derive(Resource, Clone, Debug)]
+pub struct N2EventSettings {
+    pub max_queued_events: usize,
+    pub max_record_bytes: usize,
+}
+
+impl Default for N2EventSettings {
+    fn default() -> Self {
+        Self {
+            max_queued_events: 32,
+            max_record_bytes: 64 * 1024,
+        }
+    }
+}
+
+struct PendingEvent {
+    message: wire::EventMessage,
+    bytes: Vec<u8>,
+}
+
+#[derive(Resource, Default)]
+struct PendingEvents(Vec<PendingEvent>);
+
+/// Queues transient broadcasts from ordinary Bevy systems.
+#[derive(SystemParam)]
+pub struct N2EventWriter<'w, 's> {
+    session: Res<'w, N2SessionStatus>,
+    entities: Res<'w, N2Entities>,
+    registries: Query<'w, 's, &'static N2EventRegistry>,
+    settings: Res<'w, N2EventSettings>,
+    pending: ResMut<'w, PendingEvents>,
+}
+
+impl N2EventWriter<'_, '_> {
+    /// Queue delivery after this frame's content batch. The registry must
+    /// already have a session ID. Argument hints are informational.
+    pub fn emit(&mut self, registry: Entity, definition: u16, arguments: Vec<Any>) -> Result<()> {
+        let source = self
+            .session
+            .local_node
+            .filter(|_| self.session.phase == N2SessionPhase::Live)
+            .context("NOODLES2 session is not live")?;
+        let id = self
+            .entities
+            .get_live(registry)
+            .context("event registry is not published")?;
+        self.registries
+            .get(registry)
+            .ok()
+            .and_then(|registry| registry.definition(definition))
+            .context("event definition is not registered")?;
+        if self.pending.0.len() >= self.settings.max_queued_events {
+            return Err("NOODLES2 event queue is full".into());
+        }
+        let message = wire::MainSequenceMessage::EventMessage(wire::EventMessage {
+            source: wire::NodeID { id: source },
+            event_type: wire::EventTypeID {
+                registry: id.to_wire(),
+                definition_identifier: definition,
+            },
+            args: wire::EventArgumentList(arguments),
+        });
+        let bytes = crate::peer::encode_limited(&message, self.settings.max_record_bytes)?;
+        let wire::MainSequenceMessage::EventMessage(message) = message else {
+            unreachable!()
+        };
+        self.pending.0.push(PendingEvent { message, bytes });
+        Ok(())
+    }
+}
+
+pub(crate) fn install(app: &mut App) {
+    app.init_resource::<N2EventSettings>()
+        .init_resource::<PendingEvents>()
+        .register_n2_component::<N2EventRegistry>()
+        .register_n2_incoming_component::<N2EventRegistry>()
+        .add_systems(N2Sync, flush_events.after(N2SyncSet::Send));
+}
+
+fn delivery(world: &World, message: wire::EventMessage) -> Option<N2Event> {
+    let entity = world
+        .resource::<N2Entities>()
+        .resolve(message.event_type.registry.id)?;
+    let definition = message.event_type.definition_identifier;
+    world
+        .get::<N2EventRegistry>(entity)?
+        .definition(definition)?;
+    Some(N2Event {
+        entity,
+        definition,
+        source: message.source.id,
+        arguments: message.args.0,
+    })
+}
+
+fn flush_events(world: &mut World) {
+    let pending = std::mem::take(&mut world.resource_mut::<PendingEvents>().0);
+    let status = *world.resource::<N2SessionStatus>();
+    if status.phase != N2SessionPhase::Live {
+        return;
+    }
+    for event in pending {
+        if status.local_node != Some(event.message.source.id) {
+            continue;
+        }
+        let Some(delivery) = delivery(world, event.message) else {
+            continue;
+        };
+        world
+            .resource_mut::<N2OutboundQueue>()
+            .push(N2OutboundFrame::broadcast(event.bytes));
+        world.trigger(delivery);
+    }
+}
+
+pub(crate) fn drop_inbound(world: &World, bytes: &[u8]) -> bool {
+    bytes.first() == Some(&(wire::MainSequenceMessageDiscriminant::EventMessage as u8))
+        && world
+            .get_resource::<N2EventSettings>()
+            .is_none_or(|settings| bytes.len() > settings.max_record_bytes)
+}
+
+pub(crate) fn receive(
+    world: &mut World,
+    ingress: Entity,
+    bytes: Vec<u8>,
+    message: wire::EventMessage,
+) {
+    let session = world.resource::<N2SessionStatus>();
+    let Some(local) = session
+        .local_node
+        .filter(|_| session.phase == N2SessionPhase::Live)
+    else {
+        return;
+    };
+    let route = world.resource::<N2SessionRoutes>().resolve(
+        local,
+        message.source.id,
+        None,
+        world.resource::<N2SessionRoster>(),
+    );
+    if route != N2Route::Edge(ingress) {
+        return;
+    }
+    world
+        .resource_mut::<N2OutboundQueue>()
+        .push(N2OutboundFrame {
+            bytes,
+            target_edge: None,
+            exclude_edge: Some(ingress),
+        });
+    if let Some(event) = delivery(world, message) {
+        world.trigger(event);
+    }
+}

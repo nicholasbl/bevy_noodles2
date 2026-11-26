@@ -210,31 +210,7 @@ fn send(world: &mut World, edge: Entity, bytes: Vec<u8>) {
 }
 
 fn encoded(world: &World, record: &Main) -> Option<Vec<u8>> {
-    let mut bytes = LimitedRecord {
-        bytes: Vec::new(),
-        limit: world.resource::<N2RpcSettings>().max_record_bytes,
-    };
-    record.jaw_write(&mut bytes).ok()?;
-    Some(bytes.bytes)
-}
-
-struct LimitedRecord {
-    bytes: Vec<u8>,
-    limit: usize,
-}
-
-impl std::io::Write for LimitedRecord {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
-            return Err(std::io::Error::other("RPC record exceeds the size limit"));
-        }
-        self.bytes.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
+    crate::peer::encode_limited(record, world.resource::<N2RpcSettings>().max_record_bytes).ok()
 }
 
 fn error(code: u16, message: &str) -> N2RpcResult {

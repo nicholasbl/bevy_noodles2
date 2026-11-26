@@ -27,6 +27,7 @@ impl Plugin for CorePlugin {
             .init_resource::<BufferDeliverySettings>()
             .init_resource::<BevyMeshPublicationCache>()
             .init_resource::<BevyMaterialPublicationCache>()
+            .init_resource::<BevyTexturePublicationCache>()
             .register_n2_component::<N2Name>()
             .register_n2_component::<N2SessionTime>()
             .register_n2_component::<N2ProposalTarget>()
@@ -63,6 +64,9 @@ impl Plugin for CorePlugin {
                 (prepare_bevy_meshes, prepare_bevy_materials).in_set(N2SyncSet::PrepareAssets),
             );
         crate::rpc::install(app);
+        crate::event::install(app);
+        crate::parameter::install(app);
+        crate::animation::install(app);
         init_render_asset_storage(app);
     }
 }

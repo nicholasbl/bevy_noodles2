@@ -388,7 +388,7 @@ impl N2IncomingAsset for IncomingMeshCodec {
             .get(view_start..view_end)
             .context("upstream mesh view is outside its buffer")?;
 
-        let positions = read_float3_attribute(bytes, wire.position.common, wire.vertex_count)?;
+        let positions = read_float_attribute::<3>(bytes, wire.position.common, wire.vertex_count)?;
 
         let mut mesh = Mesh::new(
             PrimitiveTopology::TriangleList,
@@ -402,8 +402,33 @@ impl N2IncomingAsset for IncomingMeshCodec {
             }
             mesh.insert_attribute(
                 Mesh::ATTRIBUTE_NORMAL,
-                read_float3_attribute(bytes, normal.common, wire.vertex_count)?,
+                read_float_attribute::<3>(bytes, normal.common, wire.vertex_count)?,
             );
+        }
+        for (present, attribute, channel) in [
+            (wire.flags.has_uv_0(), Mesh::ATTRIBUTE_UV_0, wire.uv_0),
+            (wire.flags.has_uv_1(), Mesh::ATTRIBUTE_UV_1, wire.uv_1),
+        ] {
+            if present == 0 {
+                continue;
+            }
+            let uv = match channel.format.value()? {
+                generated::UVFormatValue::float2 => {
+                    read_float_attribute::<2>(bytes, channel.common, wire.vertex_count)?
+                }
+                generated::UVFormatValue::normalized_ushort2 => {
+                    attribute_values(bytes, channel.common, wire.vertex_count, 4)?
+                        .map(|value| {
+                            let [u, v] = std::array::from_fn(|axis| {
+                                let offset = axis * 2;
+                                u16::from_le_bytes(value[offset..offset + 2].try_into().unwrap())
+                            });
+                            [f32::from(u) / 65535.0, f32::from(v) / 65535.0]
+                        })
+                        .collect()
+                }
+            };
+            mesh.insert_attribute(attribute, uv);
         }
         let index = wire.index;
         let index_start = index.view_byte_offset as usize;
@@ -445,30 +470,12 @@ impl N2IncomingAsset for IncomingMeshCodec {
     }
 }
 
-fn read_float3_attribute(
+fn read_float_attribute<const N: usize>(
     bytes: &[u8],
     attribute: generated::UncompressedAttribCommon,
     count: u32,
-) -> Result<Vec<[f32; 3]>> {
-    let start = usize::try_from(attribute.view_byte_offset)?;
-    let stride = usize::try_from(attribute.vertex_stride)?;
-    let count = usize::try_from(count)?;
-    if stride < 12 {
-        bail!("upstream float3 attribute stride is too small");
-    }
-    if count == 0 {
-        return Ok(Vec::new());
-    }
-    let end = (count - 1)
-        .checked_mul(stride)
-        .and_then(|length| start.checked_add(length))
-        .and_then(|offset| offset.checked_add(12))
-        .context("computing float3 attribute extent")?;
-    let values = bytes
-        .get(start..end)
-        .context("upstream float3 attribute is outside its mesh view")?;
-    Ok(values
-        .chunks(stride)
+) -> Result<Vec<[f32; N]>> {
+    Ok(attribute_values(bytes, attribute, count, N * 4)?
         .map(|value| {
             std::array::from_fn(|axis| {
                 let offset = axis * 4;
@@ -476,6 +483,32 @@ fn read_float3_attribute(
             })
         })
         .collect())
+}
+
+fn attribute_values(
+    bytes: &[u8],
+    attribute: generated::UncompressedAttribCommon,
+    count: u32,
+    width: usize,
+) -> Result<impl Iterator<Item = &[u8]>> {
+    let start = usize::try_from(attribute.view_byte_offset)?;
+    let stride = usize::try_from(attribute.vertex_stride)?;
+    let count = usize::try_from(count)?;
+    if stride < width {
+        bail!("upstream attribute stride is too small");
+    }
+    if count == 0 {
+        return Ok(bytes[..0].chunks(stride));
+    }
+    let end = (count - 1)
+        .checked_mul(stride)
+        .and_then(|length| start.checked_add(length))
+        .and_then(|offset| offset.checked_add(width))
+        .context("computing vertex attribute extent")?;
+    let values = bytes
+        .get(start..end)
+        .context("upstream vertex attribute is outside its mesh view")?;
+    Ok(values.chunks(stride))
 }
 
 struct IncomingBevyMesh;

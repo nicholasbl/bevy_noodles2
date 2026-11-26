@@ -359,7 +359,7 @@ impl N2Asset for N2PbrMaterial {
     }
 }
 
-#[derive(Asset, TypePath)]
+#[derive(Asset, TypePath, Clone)]
 pub struct N2AnimSampler {
     pub input: BufferSlice,
     pub output: BufferSlice,
@@ -384,6 +384,7 @@ impl N2Asset for N2AnimSampler {
     }
 }
 
+#[derive(Clone)]
 pub struct ComponentAnimationChannel {
     pub sampler: u16,
     pub target: ComponentAnimTarget,
@@ -391,6 +392,7 @@ pub struct ComponentAnimationChannel {
 
 /// The dynamic handle retains the target strongly. `asset_type` tells the
 /// eventual encoder which typed table performs the reverse ID lookup.
+#[derive(Clone)]
 pub struct AssetAnimationTarget {
     pub asset_type: AssetTypeKey,
     pub handle: UntypedHandle,
@@ -398,12 +400,13 @@ pub struct AssetAnimationTarget {
     pub sub_index: u16,
 }
 
+#[derive(Clone)]
 pub struct AssetAnimationChannel {
     pub sampler: u16,
     pub target: AssetAnimationTarget,
 }
 
-#[derive(Asset, TypePath)]
+#[derive(Asset, TypePath, Clone)]
 pub struct N2Animation {
     pub samplers: Vec<Handle<N2AnimSampler>>,
     pub component_channels: Vec<ComponentAnimationChannel>,

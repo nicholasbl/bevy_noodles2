@@ -77,6 +77,7 @@ pub enum BufferDownloadHint {
 include!("types.rs");
 include!("codecs.rs");
 include!("render_assets.rs");
+include!("texture_publication.rs");
 include!("material_publication.rs");
 include!("publication.rs");
 include!("plugin.rs");

@@ -315,10 +315,66 @@ impl N2Ownership {
 }
 
 #[derive(Resource)]
-pub(crate) struct N2SessionClock {
+pub struct N2SessionClock {
     pub(crate) started: Instant,
     pub(crate) last_published_second: u64,
     pub(crate) session_entity: Option<Entity>,
+    remote: Option<RemoteClock>,
+}
+
+struct RemoteClock {
+    sample: f64,
+    anchored: Instant,
+    seconds: f64,
+    rate: f64,
+}
+
+impl RemoteClock {
+    fn seconds_at(&self, now: Instant) -> f64 {
+        self.seconds + now.duration_since(self.anchored).as_secs_f64() * self.rate
+    }
+}
+
+impl N2SessionClock {
+    /// Estimated monotonic session time, in seconds.
+    pub fn seconds(&self) -> Option<f64> {
+        if self.session_entity.is_some() {
+            Some(self.started.elapsed().as_secs_f64())
+        } else {
+            self.remote
+                .as_ref()
+                .map(|clock| clock.seconds_at(Instant::now()))
+        }
+    }
+
+    pub(crate) fn observe(&mut self, sample: f64) {
+        if !sample.is_finite()
+            || sample < 0.0
+            || self
+                .remote
+                .as_ref()
+                .is_some_and(|clock| sample <= clock.sample)
+        {
+            return;
+        }
+        let now = Instant::now();
+        let seconds = self
+            .remote
+            .as_ref()
+            .map_or(sample, |clock| clock.seconds_at(now));
+        // Correct clock drift by changing its rate without jumping backwards.
+        let rate = (1.0 + (sample - seconds) * 0.5).clamp(0.9, 1.1);
+        self.remote = Some(RemoteClock {
+            sample,
+            anchored: now,
+            seconds,
+            rate,
+        });
+    }
+
+    pub(crate) fn reset_remote(&mut self) {
+        self.remote = None;
+    }
 }
 
 impl Default for N2SessionClock {
@@ -327,6 +383,7 @@ impl Default for N2SessionClock {
             started: Instant::now(),
             last_published_second: u64::MAX,
             session_entity: None,
+            remote: None,
         }
     }
 }
@@ -418,6 +475,16 @@ pub struct IncomingAssetDecodeContext<'a> {
 }
 
 impl IncomingAssetDecodeContext<'_> {
+    pub(crate) fn untyped_handle(&self, key: AssetTypeKey, id: u64) -> Option<UntypedHandle> {
+        self.assets
+            .get(&(key, id))
+            .map(|asset| asset.handle.clone())
+    }
+
+    pub(crate) fn contains_entity(&self, id: u64) -> bool {
+        self.world.resource::<N2Entities>().resolve(id).is_some()
+    }
+
     pub fn handle<T: Asset>(&self, key: AssetTypeKey, id: u64) -> Option<Handle<T>> {
         self.assets.get(&(key, id)).and_then(|asset| {
             asset

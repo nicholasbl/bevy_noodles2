@@ -1,0 +1,192 @@
+use bevy::render::render_resource::{TextureDimension, TextureFormat};
+use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
+
+struct PublishedTexture {
+    buffer: N2AssetId<N2Buffer>,
+    image: N2AssetId<N2Image>,
+    handle: Handle<N2Image>,
+}
+
+#[derive(Resource, Default)]
+struct BevyTexturePublicationCache {
+    entries: HashMap<AssetId<Image>, Option<PublishedTexture>>,
+    dirty: HashSet<AssetId<Image>>,
+    used: HashSet<AssetId<Image>>,
+}
+
+#[derive(SystemParam)]
+struct NativeTextures<'w, 's> {
+    events: MessageReader<'w, 's, AssetEvent<Image>>,
+    source: Res<'w, Assets<Image>>,
+    cache: ResMut<'w, BevyTexturePublicationCache>,
+    buffers: ResMut<'w, Assets<N2Buffer>>,
+    images: ResMut<'w, Assets<N2Image>>,
+    settings: Res<'w, BufferDeliverySettings>,
+    oob: Option<ResMut<'w, OOBAssetResource>>,
+    payloads: Option<ResMut<'w, Assets<OOBPayload>>>,
+}
+
+impl NativeTextures<'_, '_> {
+    fn begin_frame(&mut self) {
+        self.cache.used.clear();
+        self.cache
+            .dirty
+            .extend(self.events.read().filter_map(|event| match *event {
+                AssetEvent::Added { id }
+                | AssetEvent::Modified { id }
+                | AssetEvent::Removed { id } => Some(id),
+                _ => None,
+            }));
+    }
+
+    fn prepare(
+        &mut self,
+        id: AssetId<Image>,
+        core: &mut CoreAssets,
+    ) -> Result<Option<Handle<N2Image>>> {
+        let first_user = self.cache.used.insert(id);
+        if first_user && (self.cache.dirty.remove(&id) || !self.cache.entries.contains_key(&id)) {
+            let prepared = self
+                .source
+                .get(id)
+                .and_then(|image| match encode_texture(image) {
+                    Ok(value) => Some(value),
+                    Err(error) => {
+                        bevy::log::warn!(
+                            "NOODLES2 could not publish base-color texture {id:?}: {error}"
+                        );
+                        None
+                    }
+                });
+            let previous = self.cache.entries.remove(&id).flatten();
+            let entry = if let Some((bytes, flags)) = prepared {
+                let length = u64::try_from(bytes.len())?;
+                let mut buffer = N2Buffer::new(bytes, BufferClass::Image);
+                prepare_buffer(
+                    &mut buffer,
+                    &self.settings,
+                    self.oob.as_deref_mut().zip(self.payloads.as_deref_mut()),
+                )?;
+                let buffer_id = if let Some(old) = &previous {
+                    core.buffers
+                        .replace(&mut self.buffers, old.buffer, buffer)?;
+                    old.buffer
+                } else {
+                    core.buffers.provision(&mut self.buffers, buffer)?
+                };
+                let buffer = core
+                    .buffers
+                    .resolve(&mut self.buffers, buffer_id)
+                    .context("resolving a published texture buffer")?;
+                let image = N2Image {
+                    view: BufferSlice {
+                        buffer,
+                        offset: 0,
+                        length,
+                    },
+                    flags,
+                };
+                let image_id = if let Some(old) = previous {
+                    core.images.replace(&mut self.images, old.image, image)?;
+                    old.image
+                } else {
+                    core.images.provision(&mut self.images, image)?
+                };
+                let handle = core
+                    .images
+                    .resolve(&mut self.images, image_id)
+                    .context("resolving a published texture")?;
+                Some(PublishedTexture {
+                    buffer: buffer_id,
+                    image: image_id,
+                    handle,
+                })
+            } else {
+                if let Some(entry) = previous {
+                    core.images.delete(entry.image)?;
+                    core.buffers.delete(entry.buffer)?;
+                }
+                None
+            };
+            self.cache.entries.insert(id, entry);
+        }
+        Ok(self
+            .cache
+            .entries
+            .get(&id)
+            .and_then(|entry| entry.as_ref().map(|entry| entry.handle.clone())))
+    }
+
+    fn finish_frame(&mut self, core: &mut CoreAssets) -> Result<()> {
+        let cache = &mut *self.cache;
+        let mut result = Ok(());
+        cache.entries.retain(|id, entry| {
+            if cache.used.contains(id) {
+                return true;
+            }
+            if let Some(entry) = entry {
+                let deleted = core
+                    .images
+                    .delete(entry.image)
+                    .and_then(|_| core.buffers.delete(entry.buffer));
+                if deleted.is_err() {
+                    result = deleted;
+                }
+            }
+            false
+        });
+        cache.dirty.clear();
+        result
+    }
+}
+
+fn encode_texture(image: &Image) -> Result<(Vec<u8>, ImageFlags)> {
+    let descriptor = &image.texture_descriptor;
+    if descriptor.dimension != TextureDimension::D2
+        || descriptor.size.depth_or_array_layers != 1
+        || descriptor.format != TextureFormat::Rgba8UnormSrgb
+    {
+        bail!("only sRGB RGBA8 2D base-color textures can be published");
+    }
+    let width = descriptor.size.width;
+    let height = descriptor.size.height;
+    let length = usize::try_from(u64::from(width) * u64::from(height))?
+        .checked_mul(4)
+        .context("texture size exceeds addressable memory")?;
+    let bytes = image
+        .data
+        .as_deref()
+        .and_then(|data| data.get(..length))
+        .context("texture needs CPU-side pixel data")?;
+    let default_sampler = ImageSamplerDescriptor::linear();
+    let sampler = match &image.sampler {
+        ImageSampler::Default => &default_sampler,
+        ImageSampler::Descriptor(sampler) => sampler,
+    };
+    let address_mode = |mode| -> Result<_> {
+        Ok(match mode {
+            ImageAddressMode::ClampToEdge => generated::ImageAddressMode::ClampToEdge,
+            ImageAddressMode::Repeat => generated::ImageAddressMode::Repeat,
+            ImageAddressMode::MirrorRepeat => generated::ImageAddressMode::MirroredRepeat,
+            ImageAddressMode::ClampToBorder => bail!("clamp-to-border textures are unsupported"),
+        })
+    };
+    let filter = |mode| match mode {
+        ImageFilterMode::Nearest => generated::ImageFilterMode::Nearest,
+        ImageFilterMode::Linear => generated::ImageFilterMode::Linear,
+    };
+    let flags = generated::ImageFlagsUnpack {
+        address_mode_u: address_mode(sampler.address_mode_u)?,
+        address_mode_v: address_mode(sampler.address_mode_v)?,
+        address_mode_w: address_mode(sampler.address_mode_w)?,
+        border_color: generated::ImageSamplerBorderColor::TransparentBlack,
+        mag_filter: filter(sampler.mag_filter),
+        min_filter: filter(sampler.min_filter),
+        mipmap_filter: filter(sampler.mipmap_filter),
+        semantic: generated::ImageSemantic::SRGB,
+    }
+    .into();
+    let mut png = Vec::new();
+    PngEncoder::new(&mut png).write_image(bytes, width, height, ExtendedColorType::Rgba8)?;
+    Ok((png, flags))
+}

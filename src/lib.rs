@@ -1,8 +1,10 @@
+pub mod animation;
 pub mod asset;
 pub mod audio;
 pub mod component;
 pub mod core;
 pub mod entity;
+pub mod event;
 pub mod extension;
 #[allow(
     unused,
@@ -16,6 +18,7 @@ pub mod extension;
 )]
 pub mod generated;
 pub(crate) mod oob;
+pub mod parameter;
 pub mod peer;
 pub mod peer_transport;
 pub mod prelude;

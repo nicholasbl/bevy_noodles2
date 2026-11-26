@@ -82,6 +82,7 @@ struct PublishedMaterial {
     features: N2AssetId<N2PbrMaterialFeatureSet>,
     flags: PBRMaterialBaseFeatures,
     base: PBRMaterialBase,
+    image: Option<AssetId<N2Image>>,
 }
 
 #[derive(Resource, Default)]
@@ -89,11 +90,10 @@ struct BevyMaterialPublicationCache {
     entries: HashMap<AssetId<StandardMaterial>, PublishedMaterial>,
 }
 
-/// Publishes the solid-color subset of StandardMaterial with one protocol asset
+/// Publishes the base-color subset of StandardMaterial with one protocol asset
 /// per Bevy handle. Feature sets receive a new ID when their topology changes.
 #[allow(clippy::too_many_arguments)]
 fn prepare_bevy_materials(
-    mut source_events: MessageReader<AssetEvent<StandardMaterial>>,
     source_materials: Res<Assets<StandardMaterial>>,
     session: Res<N2SessionStatus>,
     replicated: Res<N2ReplicatedAssets>,
@@ -104,19 +104,12 @@ fn prepare_bevy_materials(
     mut core: ResMut<CoreAssets>,
     mut materials: ResMut<Assets<N2PbrMaterial>>,
     mut feature_sets: ResMut<Assets<N2PbrMaterialFeatureSet>>,
+    mut textures: NativeTextures,
 ) -> Result<()> {
-    let dirty: HashSet<AssetId<StandardMaterial>> = source_events
-        .read()
-        .filter_map(|event| match *event {
-            AssetEvent::Added { id } | AssetEvent::Modified { id } | AssetEvent::Removed { id } => {
-                Some(id)
-            }
-            _ => None,
-        })
-        .collect();
     if session.phase != N2SessionPhase::Live {
         return Ok(());
     }
+    textures.begin_frame();
     let mut handles = HashMap::<AssetId<StandardMaterial>, bool>::default();
     for (entity, mut binding) in &mut users {
         if bevy_entity_is_excluded(entity, &excluded, &parents) {
@@ -136,14 +129,27 @@ fn prepare_bevy_materials(
             continue;
         }
         let previous = cache.entries.get(&id);
-        if previous.is_some() && !dirty.contains(&id) {
-            handles.insert(id, false);
-            continue;
-        }
-        let source = source_materials.get(id).and_then(solid_material);
+        let source = source_materials.get(id).and_then(|material| {
+            base_material(material).map(|(flags, base)| (material, flags, base))
+        });
         let available_changed = previous.is_some() != source.is_some();
-        if let Some((flags, base)) = source {
-            if !previous.is_some_and(|entry| entry.flags == flags && entry.base == base) {
+        if let Some((material, mut flags, mut base)) = source {
+            let image = match &material.base_color_texture {
+                Some(texture) => textures.prepare(texture.id(), &mut core)?,
+                None => None,
+            };
+            if image.is_some() {
+                flags.set_has_color_texture(1);
+                base.color_map
+                    .set_channel(match material.base_color_channel {
+                        UvChannel::Uv0 => 0,
+                        UvChannel::Uv1 => 1,
+                    });
+            }
+            let image_id = image.as_ref().map(Handle::id);
+            if !previous.is_some_and(|entry| {
+                entry.flags == flags && entry.base == base && entry.image == image_id
+            }) {
                 let old_features = previous.map(|entry| entry.features);
                 let features = if let Some(entry) = previous.filter(|entry| entry.flags == flags) {
                     entry.features
@@ -164,7 +170,7 @@ fn prepare_bevy_materials(
                     feature_set,
                     base,
                     extension: MaybePBRMaterialExtended::BaseOnly,
-                    images: Vec::new(),
+                    images: image.into_iter().collect(),
                 };
                 let material = if let Some(entry) = previous {
                     core.pbr_materials
@@ -183,6 +189,7 @@ fn prepare_bevy_materials(
                         features,
                         flags,
                         base,
+                        image: image_id,
                     },
                 );
             }
@@ -206,18 +213,10 @@ fn prepare_bevy_materials(
         core.pbr_materials.delete(entry.material)?;
         core.pbr_material_feature_sets.delete(entry.features)?;
     }
-    Ok(())
+    textures.finish_frame(&mut core)
 }
 
-fn solid_material(source: &StandardMaterial) -> Option<(PBRMaterialBaseFeatures, PBRMaterialBase)> {
-    if source.base_color_texture.is_some()
-        || source.metallic_roughness_texture.is_some()
-        || source.normal_map_texture.is_some()
-        || source.occlusion_texture.is_some()
-        || source.emissive_texture.is_some()
-    {
-        return None;
-    }
+fn base_material(source: &StandardMaterial) -> Option<(PBRMaterialBaseFeatures, PBRMaterialBase)> {
     let normalized = |value: f32| (value.clamp(0.0, 1.0) * f32::from(u16::MAX)).round() as u16;
     let (alpha_mode, alpha_cutoff) = match source.alpha_mode {
         AlphaMode::Opaque => (generated::AlphaMode::Opaque, 0.0),

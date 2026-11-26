@@ -277,7 +277,12 @@ pub(crate) fn encode_replicated_asset_snapshot(world: &World, output: &mut Vec<u
             crate::core::ANIMATION_ASSET_TYPE => 7,
             _ => key.identifier,
         };
-        (key.extension, order, *raw)
+        (
+            *key == crate::core::ANIMATION_ASSET_TYPE,
+            key.extension,
+            order,
+            *raw,
+        )
     });
     for ((key, raw), asset) in entries {
         // ContentMessage::ModifyAsset

@@ -24,6 +24,34 @@ fn encode_main(message: &generated::MainSequenceMessage) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+pub(crate) fn encode_limited(record: &impl JawWrite, limit: usize) -> std::io::Result<Vec<u8>> {
+    struct LimitedRecord {
+        bytes: Vec<u8>,
+        limit: usize,
+    }
+
+    impl std::io::Write for LimitedRecord {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
+                return Err(std::io::Error::other("record exceeds the size limit"));
+            }
+            self.bytes.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut output = LimitedRecord {
+        bytes: Vec::new(),
+        limit,
+    };
+    record.jaw_write(&mut output)?;
+    Ok(output.bytes)
+}
+
 fn wire_peer(record: &N2PeerRecord) -> generated::PeerRecord {
     generated::PeerRecord {
         uuid: wire_uuid(record.uuid),
@@ -268,7 +296,9 @@ fn process_inbound(world: &mut World) -> Result<()> {
 }
 
 fn apply_main_frame(world: &mut World, frame: N2InboundFrame) -> Result<()> {
-    if crate::rpc::reject_oversized(world, frame.edge, &frame.bytes)? {
+    if crate::event::drop_inbound(world, &frame.bytes)
+        || crate::rpc::reject_oversized(world, frame.edge, &frame.bytes)?
+    {
         return Ok(());
     }
     let mut cursor = Cursor::new(frame.bytes.as_slice());
@@ -367,14 +397,8 @@ fn apply_main_frame(world: &mut World, frame: N2InboundFrame) -> Result<()> {
                 crate::rpc::receive(world, frame.edge, frame.bytes, message);
             }
         }
-        generated::MainSequenceMessage::EventMessage(_) => {
-            world
-                .resource_mut::<N2OutboundQueue>()
-                .push(N2OutboundFrame {
-                    bytes: frame.bytes,
-                    target_edge: None,
-                    exclude_edge: Some(frame.edge),
-                });
+        generated::MainSequenceMessage::EventMessage(message) => {
+            crate::event::receive(world, frame.edge, frame.bytes, message);
         }
     }
     Ok(())
@@ -424,7 +448,9 @@ fn initialize_session(world: &mut World) {
                 phase: N2SessionPhase::Live,
                 local_node: Some(0),
             };
-            world.resource_mut::<N2SessionClock>().session_entity = Some(session_entity);
+            let mut clock = world.resource_mut::<N2SessionClock>();
+            clock.started = Instant::now();
+            clock.session_entity = Some(session_entity);
         }
         N2SessionRole::Join { .. } => {
             world.resource_mut::<N2SessionStatus>().phase = N2SessionPhase::Joining;
@@ -434,6 +460,21 @@ fn initialize_session(world: &mut World) {
 
 fn update_session_time(world: &mut World) {
     let status = *world.resource::<N2SessionStatus>();
+    if status.local_node != Some(0) {
+        if status.phase != N2SessionPhase::Live {
+            world.resource_mut::<N2SessionClock>().reset_remote();
+            return;
+        }
+        let sample = world
+            .resource::<N2Entities>()
+            .resolve(0)
+            .and_then(|entity| world.get::<crate::core::N2SessionTime>(entity))
+            .map(|time| time.0);
+        if let Some(sample) = sample {
+            world.resource_mut::<N2SessionClock>().observe(sample);
+        }
+        return;
+    }
     if status
         != (N2SessionStatus {
             phase: N2SessionPhase::Live,
