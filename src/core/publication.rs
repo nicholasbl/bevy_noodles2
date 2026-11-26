@@ -131,8 +131,8 @@ struct PreparedMeshGeometry {
     bb_max: Vec3,
     position: PositionAttribute,
     index: UncompressedIndex,
+    normal: NormalAttribute,
 }
-
 
 fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
     if mesh.primitive_topology() != PrimitiveTopology::TriangleList {
@@ -146,7 +146,13 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
         return None;
     }
 
-    let mut content = Vec::with_capacity(positions.len() * 12);
+    let normals = match mesh.attribute(Mesh::ATTRIBUTE_NORMAL) {
+        Some(VertexAttributeValues::Float32x3(normals)) if normals.len() == positions.len() => {
+            Some(normals)
+        }
+        _ => None,
+    };
+    let mut content = Vec::with_capacity(positions.len() * if normals.is_some() { 24 } else { 12 });
     let mut bb_min = [f32::INFINITY; 3];
     let mut bb_max = [f32::NEG_INFINITY; 3];
     for position in positions {
@@ -156,6 +162,24 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
             bb_max[axis] = bb_max[axis].max(position[axis]);
         }
     }
+
+    let normal = if let Some(normals) = normals {
+        let offset = u32::try_from(content.len()).ok()?;
+        for normal in normals {
+            for coordinate in normal {
+                content.extend_from_slice(&coordinate.to_le_bytes());
+            }
+        }
+        NormalAttribute {
+            common: generated::UncompressedAttribCommon {
+                view_byte_offset: offset,
+                vertex_stride: 12,
+            },
+            format: generated::NormalFormat::float3,
+        }
+    } else {
+        NormalAttribute::default()
+    };
 
     let index_offset = u32::try_from(content.len()).ok()?;
     let (index_format, index_count) = match mesh.indices() {
@@ -182,7 +206,7 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
 
     let flags = generated::UncompressedFlagsUnpack {
         format: index_format,
-        has_normal: 0,
+        has_normal: u8::from(normals.is_some()),
         has_tangent: 0,
         has_uv_0: 0,
         has_uv_1: 0,
@@ -220,6 +244,7 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
             view_byte_offset: index_offset,
             index_count,
         },
+        normal,
     })
 }
 
@@ -246,7 +271,8 @@ fn prepare_bevy_meshes(
     mut users: Query<(Entity, &mut Mesh3d)>,
     excluded: Query<(), With<NoN2Publish>>,
     parents: Query<&ChildOf>,
-    authority_bindings: Res<AuthorityNativeMeshBindings>,
+    replicated: Res<N2ReplicatedAssets>,
+    session: Res<N2SessionStatus>,
     mut cache: ResMut<BevyMeshPublicationCache>,
     mut core: ResMut<CoreAssets>,
     mut buffers: ResMut<Assets<N2Buffer>>,
@@ -265,6 +291,9 @@ fn prepare_bevy_meshes(
         };
         cache.dirty.insert(id);
     }
+    if session.phase != N2SessionPhase::Live {
+        return Ok(());
+    }
     cache.epoch = cache.epoch.wrapping_add(1);
     let epoch = cache.epoch;
 
@@ -273,7 +302,10 @@ fn prepare_bevy_meshes(
             continue;
         }
         let source_id = mesh3d.0.id();
-        if authority_bindings.0.contains_key(&source_id) {
+        if replicated
+            .id_for_handle(MESH_ASSET_TYPE, source_id.untyped())
+            .is_some()
+        {
             continue;
         }
         let needs_conversion = cache.dirty.contains(&source_id)
@@ -341,7 +373,7 @@ fn prepare_bevy_meshes(
             bb_max: geometry.bb_max,
             position: geometry.position,
             index: geometry.index,
-            normal: Default::default(),
+            normal: geometry.normal,
             tangent: Default::default(),
             uv_0: Default::default(),
             uv_1: Default::default(),
@@ -393,4 +425,3 @@ fn prepare_bevy_meshes(
     }
     Ok(())
 }
-

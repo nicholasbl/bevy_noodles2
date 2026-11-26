@@ -43,7 +43,8 @@ use crate::{
     oob::{OOBAssetResource, OOBPayload},
     peer::{
         IncomingAssetDecodeContext, IncomingDecodeContext, IncomingMirrorContext, N2IncomingAppExt,
-        N2IncomingAsset, N2IncomingAssetAppExt, N2IncomingComponent, UpstreamEncodeContext,
+        N2IncomingAsset, N2IncomingAssetAppExt, N2IncomingComponent, N2ReplicatedAssets,
+        N2SessionPhase, N2SessionStatus, UpstreamEncodeContext, replicated_asset_id,
     },
 };
 
@@ -76,6 +77,7 @@ pub enum BufferDownloadHint {
 include!("types.rs");
 include!("codecs.rs");
 include!("render_assets.rs");
+include!("material_publication.rs");
 include!("publication.rs");
 include!("plugin.rs");
 include!("tests.rs");

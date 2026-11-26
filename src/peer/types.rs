@@ -364,16 +364,52 @@ pub(crate) fn replicated_asset_id<T: Asset>(
 ) -> Option<u64> {
     world
         .resource::<N2ReplicatedAssets>()
-        .assets
-        .iter()
-        .find_map(|(&(kind, id), asset)| {
-            (kind == key && asset.handle.id() == handle.id().untyped()).then_some(id)
-        })
+        .id_for_handle(key, handle.id().untyped())
 }
 
 #[derive(Resource, Default)]
 pub(crate) struct N2ReplicatedAssets {
     assets: HashMap<(AssetTypeKey, u64), MirroredAsset>,
+    ids_by_handle: HashMap<(AssetTypeKey, UntypedAssetId), u64>,
+}
+
+impl N2ReplicatedAssets {
+    pub(crate) fn id_for_handle(&self, key: AssetTypeKey, handle: UntypedAssetId) -> Option<u64> {
+        self.ids_by_handle.get(&(key, handle)).copied()
+    }
+
+    fn insert(&mut self, key: (AssetTypeKey, u64), asset: MirroredAsset) {
+        self.remove(key);
+        self.ids_by_handle.insert((key.0, asset.handle.id()), key.1);
+        if let Some(handle) = &asset.projection {
+            self.ids_by_handle.insert((key.0, handle.id()), key.1);
+        }
+        self.assets.insert(key, asset);
+    }
+
+    fn remove(&mut self, key: (AssetTypeKey, u64)) -> Option<MirroredAsset> {
+        let asset = self.assets.remove(&key)?;
+        self.ids_by_handle.remove(&(key.0, asset.handle.id()));
+        if let Some(handle) = &asset.projection {
+            self.ids_by_handle.remove(&(key.0, handle.id()));
+        }
+        Some(asset)
+    }
+
+    fn set_projection(&mut self, key: (AssetTypeKey, u64), projection: Option<UntypedHandle>) {
+        let Some(asset) = self.assets.get_mut(&key) else {
+            return;
+        };
+        if let Some(previous) = &asset.projection {
+            if previous.id() != asset.handle.id() {
+                self.ids_by_handle.remove(&(key.0, previous.id()));
+            }
+        }
+        if let Some(handle) = &projection {
+            self.ids_by_handle.insert((key.0, handle.id()), key.1);
+        }
+        asset.projection = projection;
+    }
 }
 
 pub struct IncomingAssetDecodeContext<'a> {

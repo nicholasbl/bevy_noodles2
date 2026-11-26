@@ -6,11 +6,7 @@ impl N2ComponentProjection for BevyMeshProjection {
     const ANCHOR: bool = true;
 
     fn is_available(source: &Mesh3d, world: &World) -> bool {
-        if world
-            .resource::<AuthorityNativeMeshBindings>()
-            .0
-            .contains_key(&source.0.id())
-        {
+        if replicated_asset_id(world, MESH_ASSET_TYPE, &source.0).is_some() {
             return true;
         }
         world
@@ -21,17 +17,17 @@ impl N2ComponentProjection for BevyMeshProjection {
     }
 
     fn encode(source: &Mesh3d, world: &World, output: &mut Vec<u8>) -> Result<()> {
-        let authority = world.resource::<AuthorityNativeMeshBindings>();
+        if let Some(id) = replicated_asset_id(world, MESH_ASSET_TYPE, &source.0) {
+            return Ok(generated::MeshComponent {
+                asset: generated::MeshAssetID { id: AssetID { id } },
+            }
+            .jaw_write(output)?);
+        }
         let cache = world.resource::<BevyMeshPublicationCache>();
-        let handle = authority
-            .0
+        let handle = cache
+            .entries
             .get(&source.0.id())
-            .or_else(|| {
-                cache
-                    .entries
-                    .get(&source.0.id())
-                    .and_then(|entry| entry.mesh_handle.as_ref())
-            })
+            .and_then(|entry| entry.mesh_handle.as_ref())
             .context("encoding an unprepared Bevy mesh")?;
         N2MeshComponent {
             asset: handle.clone(),
@@ -54,9 +50,6 @@ struct BevyMeshPublicationCache {
     entries: HashMap<AssetId<Mesh>, BevyMeshPublication>,
     dirty: HashSet<AssetId<Mesh>>,
 }
-
-#[derive(Resource, Default)]
-struct AuthorityNativeMeshBindings(HashMap<AssetId<Mesh>, Handle<N2Mesh>>);
 
 struct BevyNameProjection;
 
@@ -395,36 +388,23 @@ impl N2IncomingAsset for IncomingMeshCodec {
             .get(view_start..view_end)
             .context("upstream mesh view is outside its buffer")?;
 
-        let position = wire.position;
-        let position_offset = position.common.view_byte_offset as usize;
-        let stride = position.common.vertex_stride as usize;
-        if stride < 12 {
-            bail!("upstream position stride is too small");
-        }
-        let mut positions = Vec::with_capacity(wire.vertex_count as usize);
-        for vertex in 0..wire.vertex_count as usize {
-            let start = position_offset
-                .checked_add(
-                    vertex
-                        .checked_mul(stride)
-                        .context("computing vertex offset")?,
-                )
-                .context("computing vertex position")?;
-            let value = bytes
-                .get(start..start + 12)
-                .context("upstream position is outside its mesh view")?;
-            positions.push([
-                f32::from_le_bytes(value[0..4].try_into().unwrap()),
-                f32::from_le_bytes(value[4..8].try_into().unwrap()),
-                f32::from_le_bytes(value[8..12].try_into().unwrap()),
-            ]);
-        }
+        let positions = read_float3_attribute(bytes, wire.position.common, wire.vertex_count)?;
 
         let mut mesh = Mesh::new(
             PrimitiveTopology::TriangleList,
             RenderAssetUsages::default(),
         );
         mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
+        if wire.flags.has_normal() != 0 {
+            let normal = wire.normal;
+            if normal.format != generated::NormalFormat::float3 {
+                bail!("unsupported upstream normal format");
+            }
+            mesh.insert_attribute(
+                Mesh::ATTRIBUTE_NORMAL,
+                read_float3_attribute(bytes, normal.common, wire.vertex_count)?,
+            );
+        }
         let index = wire.index;
         let index_start = index.view_byte_offset as usize;
         let index_count = index.index_count as usize;
@@ -463,6 +443,39 @@ impl N2IncomingAsset for IncomingMeshCodec {
         }
         Ok(mesh)
     }
+}
+
+fn read_float3_attribute(
+    bytes: &[u8],
+    attribute: generated::UncompressedAttribCommon,
+    count: u32,
+) -> Result<Vec<[f32; 3]>> {
+    let start = usize::try_from(attribute.view_byte_offset)?;
+    let stride = usize::try_from(attribute.vertex_stride)?;
+    let count = usize::try_from(count)?;
+    if stride < 12 {
+        bail!("upstream float3 attribute stride is too small");
+    }
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    let end = (count - 1)
+        .checked_mul(stride)
+        .and_then(|length| start.checked_add(length))
+        .and_then(|offset| offset.checked_add(12))
+        .context("computing float3 attribute extent")?;
+    let values = bytes
+        .get(start..end)
+        .context("upstream float3 attribute is outside its mesh view")?;
+    Ok(values
+        .chunks(stride)
+        .map(|value| {
+            std::array::from_fn(|axis| {
+                let offset = axis * 4;
+                f32::from_le_bytes(value[offset..offset + 4].try_into().unwrap())
+            })
+        })
+        .collect())
 }
 
 struct IncomingBevyMesh;

@@ -1,0 +1,254 @@
+use bevy::{color::ColorToPacked, pbr::MeshMaterial3d};
+
+type BevyMaterial = MeshMaterial3d<StandardMaterial>;
+
+const MATERIAL_COMPONENT: ComponentTypeKey =
+    ComponentTypeKey::new(EXTENSION_CORE, generated::CORE_COMP_PBR_MATERIAL);
+
+fn encode_material_binding(id: u64, output: &mut Vec<u8>) -> Result<()> {
+    generated::PBRMaterialComponent {
+        asset: generated::PBRMaterialAssetID { id: AssetID { id } },
+    }
+    .jaw_write(output)?;
+    Ok(())
+}
+
+struct BevyMaterialProjection;
+
+impl N2ComponentProjection for BevyMaterialProjection {
+    type Source = BevyMaterial;
+    const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
+
+    fn is_available(source: &BevyMaterial, world: &World) -> bool {
+        material_binding_id(source, world).is_some()
+    }
+
+    fn encode(source: &BevyMaterial, world: &World, output: &mut Vec<u8>) -> Result<()> {
+        let id =
+            material_binding_id(source, world).context("encoding an unprepared Bevy material")?;
+        encode_material_binding(id, output)
+    }
+}
+
+fn material_binding_id(source: &BevyMaterial, world: &World) -> Option<u64> {
+    world
+        .resource::<BevyMaterialPublicationCache>()
+        .entries
+        .get(&source.0.id())
+        .map(|entry| entry.material.raw())
+        .or_else(|| replicated_asset_id(world, PBR_MATERIAL_ASSET_TYPE, &source.0))
+}
+
+struct IncomingBevyMaterial;
+
+impl N2IncomingComponent for IncomingBevyMaterial {
+    type Component = BevyMaterial;
+    const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
+
+    fn decode(
+        reader: &mut Cursor<&[u8]>,
+        context: &IncomingDecodeContext<'_>,
+    ) -> Result<Self::Component> {
+        let value = generated::PBRMaterialComponent::jaw_read(reader)?;
+        let handle = context
+            .asset(PBR_MATERIAL_ASSET_TYPE, value.asset.id.id)
+            .context("material binding references an unavailable PBR asset")?;
+        Ok(MeshMaterial3d(handle))
+    }
+
+    fn mirror(source: &BevyMaterial, context: &IncomingMirrorContext<'_>) -> Result<BevyMaterial> {
+        Ok(MeshMaterial3d(
+            context
+                .asset(&source.0)
+                .context("mirroring an unavailable PBR asset")?,
+        ))
+    }
+
+    fn encode_upstream(
+        source: &BevyMaterial,
+        context: &UpstreamEncodeContext<'_>,
+        output: &mut Vec<u8>,
+    ) -> Result<()> {
+        let (_, id) = context
+            .asset(&source.0)
+            .filter(|(key, _)| *key == PBR_MATERIAL_ASSET_TYPE)
+            .context("encoding an unmapped PBR material")?;
+        encode_material_binding(id, output)
+    }
+}
+
+struct PublishedMaterial {
+    material: N2AssetId<N2PbrMaterial>,
+    features: N2AssetId<N2PbrMaterialFeatureSet>,
+    flags: PBRMaterialBaseFeatures,
+    base: PBRMaterialBase,
+}
+
+#[derive(Resource, Default)]
+struct BevyMaterialPublicationCache {
+    entries: HashMap<AssetId<StandardMaterial>, PublishedMaterial>,
+}
+
+/// Publishes the solid-color subset of StandardMaterial with one protocol asset
+/// per Bevy handle. Feature sets receive a new ID when their topology changes.
+#[allow(clippy::too_many_arguments)]
+fn prepare_bevy_materials(
+    mut source_events: MessageReader<AssetEvent<StandardMaterial>>,
+    source_materials: Res<Assets<StandardMaterial>>,
+    session: Res<N2SessionStatus>,
+    replicated: Res<N2ReplicatedAssets>,
+    mut users: Query<(Entity, &mut BevyMaterial)>,
+    excluded: Query<(), With<NoN2Publish>>,
+    parents: Query<&ChildOf>,
+    mut cache: ResMut<BevyMaterialPublicationCache>,
+    mut core: ResMut<CoreAssets>,
+    mut materials: ResMut<Assets<N2PbrMaterial>>,
+    mut feature_sets: ResMut<Assets<N2PbrMaterialFeatureSet>>,
+) -> Result<()> {
+    let dirty: HashSet<AssetId<StandardMaterial>> = source_events
+        .read()
+        .filter_map(|event| match *event {
+            AssetEvent::Added { id } | AssetEvent::Modified { id } | AssetEvent::Removed { id } => {
+                Some(id)
+            }
+            _ => None,
+        })
+        .collect();
+    if session.phase != N2SessionPhase::Live {
+        return Ok(());
+    }
+    let mut handles = HashMap::<AssetId<StandardMaterial>, bool>::default();
+    for (entity, mut binding) in &mut users {
+        if bevy_entity_is_excluded(entity, &excluded, &parents) {
+            continue;
+        }
+        let id = binding.0.id();
+        if replicated
+            .id_for_handle(PBR_MATERIAL_ASSET_TYPE, id.untyped())
+            .is_some()
+        {
+            continue;
+        }
+        if let Some(&available_changed) = handles.get(&id) {
+            if available_changed {
+                binding.set_changed();
+            }
+            continue;
+        }
+        let previous = cache.entries.get(&id);
+        if previous.is_some() && !dirty.contains(&id) {
+            handles.insert(id, false);
+            continue;
+        }
+        let source = source_materials.get(id).and_then(solid_material);
+        let available_changed = previous.is_some() != source.is_some();
+        if let Some((flags, base)) = source {
+            if !previous.is_some_and(|entry| entry.flags == flags && entry.base == base) {
+                let old_features = previous.map(|entry| entry.features);
+                let features = if let Some(entry) = previous.filter(|entry| entry.flags == flags) {
+                    entry.features
+                } else {
+                    core.pbr_material_feature_sets.provision(
+                        &mut feature_sets,
+                        N2PbrMaterialFeatureSet {
+                            base: flags,
+                            extension: MaybePBRMaterialExtendedFeatures::BaseOnly,
+                        },
+                    )?
+                };
+                let feature_set = core
+                    .pbr_material_feature_sets
+                    .resolve(&mut feature_sets, features)
+                    .context("resolving the derived N2 material feature set")?;
+                let material = N2PbrMaterial {
+                    feature_set,
+                    base,
+                    extension: MaybePBRMaterialExtended::BaseOnly,
+                    images: Vec::new(),
+                };
+                let material = if let Some(entry) = previous {
+                    core.pbr_materials
+                        .replace(&mut materials, entry.material, material)?;
+                    entry.material
+                } else {
+                    core.pbr_materials.provision(&mut materials, material)?
+                };
+                if let Some(old_features) = old_features.filter(|id| *id != features) {
+                    core.pbr_material_feature_sets.delete(old_features)?;
+                }
+                cache.entries.insert(
+                    id,
+                    PublishedMaterial {
+                        material,
+                        features,
+                        flags,
+                        base,
+                    },
+                );
+            }
+        } else if let Some(entry) = cache.entries.remove(&id) {
+            core.pbr_materials.delete(entry.material)?;
+            core.pbr_material_feature_sets.delete(entry.features)?;
+        }
+        handles.insert(id, available_changed);
+        if available_changed {
+            binding.set_changed();
+        }
+    }
+    let unused: Vec<_> = cache
+        .entries
+        .keys()
+        .copied()
+        .filter(|id| !handles.contains_key(id))
+        .collect();
+    for id in unused {
+        let entry = cache.entries.remove(&id).unwrap();
+        core.pbr_materials.delete(entry.material)?;
+        core.pbr_material_feature_sets.delete(entry.features)?;
+    }
+    Ok(())
+}
+
+fn solid_material(source: &StandardMaterial) -> Option<(PBRMaterialBaseFeatures, PBRMaterialBase)> {
+    if source.base_color_texture.is_some()
+        || source.metallic_roughness_texture.is_some()
+        || source.normal_map_texture.is_some()
+        || source.occlusion_texture.is_some()
+        || source.emissive_texture.is_some()
+    {
+        return None;
+    }
+    let normalized = |value: f32| (value.clamp(0.0, 1.0) * f32::from(u16::MAX)).round() as u16;
+    let (alpha_mode, alpha_cutoff) = match source.alpha_mode {
+        AlphaMode::Opaque => (generated::AlphaMode::Opaque, 0.0),
+        AlphaMode::Mask(cutoff) => (generated::AlphaMode::Mask, cutoff),
+        AlphaMode::Blend => (generated::AlphaMode::Blend, 0.0),
+        AlphaMode::Premultiplied => (generated::AlphaMode::Premultiplied, 0.0),
+        _ => return None,
+    };
+    let mut flags = PBRMaterialBaseFeatures::default();
+    flags.set_unlit(u8::from(source.unlit));
+    flags.set_fog_disabled(u8::from(!source.fog_enabled));
+    flags.set_alpha(alpha_mode);
+    flags.set_culling(match source.cull_mode {
+        Some(Face::Front) => generated::FaceCulling::Front,
+        Some(Face::Back) => generated::FaceCulling::Back,
+        None => generated::FaceCulling::None,
+    });
+    let [r, g, b, a] = source.base_color.to_srgba().to_u8_array();
+    let base = PBRMaterialBase {
+        base_color: generated::SRGBA8 { r, g, b, a },
+        roughness: generated::NormalizedUShort {
+            value: normalized(source.perceptual_roughness),
+        },
+        metallic: generated::NormalizedUShort {
+            value: normalized(source.metallic),
+        },
+        ior: normalized((source.ior - 1.0) / 4.0),
+        alpha_cutoff: generated::NormalizedUShort {
+            value: normalized(alpha_cutoff),
+        },
+        ..Default::default()
+    };
+    Some((flags, base))
+}

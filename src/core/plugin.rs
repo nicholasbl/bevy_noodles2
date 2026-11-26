@@ -26,7 +26,7 @@ impl Plugin for CorePlugin {
             .init_resource::<CoreAssets>()
             .init_resource::<BufferDeliverySettings>()
             .init_resource::<BevyMeshPublicationCache>()
-            .init_resource::<AuthorityNativeMeshBindings>()
+            .init_resource::<BevyMaterialPublicationCache>()
             .register_n2_component::<N2Name>()
             .register_n2_component::<N2SessionTime>()
             .register_n2_component::<N2ProposalTarget>()
@@ -37,6 +37,7 @@ impl Plugin for CorePlugin {
             .register_n2_component::<N2ChildOf>()
             .register_n2_component::<N2MeshComponent>()
             .register_n2_projection::<BevyMeshProjection>()
+            .register_n2_projection::<BevyMaterialProjection>()
             .register_n2_projection::<BevyNameProjection>()
             .register_n2_projection::<BevyTransformProjection>()
             .register_n2_projection::<BevyChildOfProjection>()
@@ -47,6 +48,7 @@ impl Plugin for CorePlugin {
             .register_n2_incoming_asset::<IncomingMaterialFeatureSetCodec>()
             .register_n2_incoming_asset::<IncomingMaterialCodec>()
             .register_n2_incoming_component::<IncomingBevyMesh>()
+            .register_n2_incoming_component::<IncomingBevyMaterial>()
             .register_n2_incoming_component::<IncomingSessionTime>()
             .register_n2_incoming_component::<IncomingProposalTarget>()
             .register_n2_incoming_component::<IncomingTransformProposal>()
@@ -56,7 +58,10 @@ impl Plugin for CorePlugin {
             .register_n2_incoming_component::<IncomingBevyTransform>()
             .register_n2_incoming_component::<IncomingBevyChildOf>()
             .register_n2_incoming_component::<IncomingBevyVisibility>()
-            .add_systems(N2Sync, prepare_bevy_meshes.in_set(N2SyncSet::PrepareAssets));
+            .add_systems(
+                N2Sync,
+                (prepare_bevy_meshes, prepare_bevy_materials).in_set(N2SyncSet::PrepareAssets),
+            );
         crate::rpc::install(app);
         init_render_asset_storage(app);
     }

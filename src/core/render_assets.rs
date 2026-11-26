@@ -243,6 +243,16 @@ impl N2IncomingAsset for IncomingMaterialCodec {
         previous: Option<UntypedHandle>,
     ) -> Option<UntypedHandle> {
         let material = decode_native_material(world, value);
+        // Keep a binding even when this revision cannot be rendered. The same
+        // handle can acquire a native value on a later supported revision.
+        let previous = previous.or_else(|| {
+            material.is_err().then(|| {
+                world
+                    .resource::<Assets<StandardMaterial>>()
+                    .reserve_handle()
+                    .untyped()
+            })
+        });
         project_asset(world, material, previous)
     }
 

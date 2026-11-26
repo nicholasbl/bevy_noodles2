@@ -225,7 +225,7 @@ fn modify_asset<T: N2IncomingAsset>(world: &mut World, raw: u64, content: &[u8])
     } else {
         world.resource_mut::<Assets<T::Asset>>().add(value)
     };
-    world.resource_mut::<N2ReplicatedAssets>().assets.insert(
+    world.resource_mut::<N2ReplicatedAssets>().insert(
         key,
         MirroredAsset {
             handle: handle.untyped(),
@@ -258,13 +258,9 @@ pub(crate) fn refresh_asset_projections<T: N2IncomingAsset>(
         .collect();
     for (key, value, previous) in updates {
         let projection = T::project(world, &value, previous);
-        if let Some(entry) = world
+        world
             .resource_mut::<N2ReplicatedAssets>()
-            .assets
-            .get_mut(&key)
-        {
-            entry.projection = projection;
-        }
+            .set_projection(key, projection);
     }
 }
 
@@ -297,8 +293,7 @@ pub(crate) fn encode_replicated_asset_snapshot(world: &World, output: &mut Vec<u
 fn delete_asset<T: N2IncomingAsset>(world: &mut World, raw: u64) -> Result<()> {
     let Some(entry) = world
         .resource_mut::<N2ReplicatedAssets>()
-        .assets
-        .remove(&(T::TYPE, raw))
+        .remove((T::TYPE, raw))
     else {
         return Ok(());
     };
