@@ -52,19 +52,27 @@ macro_rules! wire_component {
 
 wire_component!(
     /// Marks effects that apply to the entire scene.
-    N2Global, GlobalComponent, CORE_COMP_GLOBAL
+    N2Global,
+    GlobalComponent,
+    CORE_COMP_GLOBAL
 );
 wire_component!(
     /// Marks the entry point for a parameter graph.
-    N2ParameterRoot, ParameterRootComponent, CORE_COMP_PARAMETER_ROOT
+    N2ParameterRoot,
+    ParameterRootComponent,
+    CORE_COMP_PARAMETER_ROOT
 );
 wire_component!(
     /// The common label and editability of a parameter.
-    N2Parameter, ParameterComponent, CORE_COMP_PARAMETER
+    N2Parameter,
+    ParameterComponent,
+    CORE_COMP_PARAMETER
 );
 wire_component!(
     /// The owner-authored current state of a parameter.
-    N2ParamState, ParamStateComponent, CORE_COMP_PARAM_STATE
+    N2ParamState,
+    ParamStateComponent,
+    CORE_COMP_PARAM_STATE
 );
 
 impl Default for N2Global {
