@@ -18,8 +18,9 @@ pub mod generated;
 pub(crate) mod oob;
 pub mod peer;
 pub mod peer_transport;
+pub mod prelude;
+pub mod rpc;
 pub mod transaction;
-pub(crate) mod utility;
 
 use bevy::prelude::*;
 
@@ -36,10 +37,4 @@ impl Plugin for N2Plugin {
         ));
         app.add_plugins(oob::OOBAssetPlugin::default_all());
     }
-}
-
-#[derive(Resource)]
-pub(crate) struct SessionInformation {
-    pub(crate) name: String,
-    pub(crate) icon: bytes::Bytes,
 }

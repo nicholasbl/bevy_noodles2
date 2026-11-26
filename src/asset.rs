@@ -38,7 +38,7 @@ impl AssetTypeKey {
         }
     }
 
-    fn to_wire(self) -> AssetTypeID {
+    pub(crate) fn to_wire(self) -> AssetTypeID {
         AssetTypeID {
             extension: ExtensionID { id: self.extension },
             identifier: self.identifier,
@@ -70,13 +70,6 @@ impl<T: N2Asset> N2AssetId<T> {
         AnAsset {
             asset_type: T::TYPE.to_wire(),
             asset_id: AssetID { id: self.raw },
-        }
-    }
-
-    pub(crate) const fn from_raw(raw: u64) -> Self {
-        Self {
-            raw,
-            marker: PhantomData,
         }
     }
 }
@@ -195,49 +188,6 @@ impl<T: N2Asset> AssetTable<T> {
         self.dirty_ids.push(id.raw);
 
         Ok(id)
-    }
-
-    /// Adopts an externally allocated final protocol ID without renumbering it.
-    /// This is used when an authority accepts a downstream-created asset.
-    pub(crate) fn adopt_handle(&mut self, raw: u64, handle: Handle<T>) -> Result<N2AssetId<T>> {
-        if self.entries.contains_key(&raw) || self.tombstones.contains(&raw) {
-            return Err("asset identity was already or was previously used".into());
-        }
-        let bevy_id = handle.id();
-        if self.protocol_id_by_bevy_id.contains_key(&bevy_id) {
-            return Err("Bevy asset already has a protocol identity".into());
-        }
-        self.entries.insert(
-            raw,
-            AssetEntry {
-                bevy_id,
-                table_handle: handle,
-                revision: 0,
-                committed: None,
-                queued: true,
-            },
-        );
-        self.protocol_id_by_bevy_id.insert(bevy_id, raw);
-        self.entry_order.push(raw);
-        self.dirty_ids.push(raw);
-        Ok(N2AssetId::from_raw(raw))
-    }
-
-    pub(crate) fn contains_raw(&self, raw: u64) -> bool {
-        self.entries.contains_key(&raw)
-    }
-
-    pub(crate) fn mark_modified(&mut self, raw: u64) -> Result<()> {
-        let entry = self
-            .entries
-            .get_mut(&raw)
-            .context("marking an unknown asset modified")?;
-        entry.revision = entry
-            .revision
-            .checked_add(1)
-            .context("incrementing the asset revision")?;
-        Self::queue_entry(&mut self.dirty_ids, raw, entry);
-        Ok(())
     }
 
     /// Atomically changes the value behind a stable protocol identity.

@@ -285,6 +285,7 @@ fn snapshot_asset_operation_count(world: &World) -> Result<usize> {
     if let Some(audio) = world.get_resource::<AudioAssets>() {
         count += count!(audio.audio, N2Audio);
     }
+    count += crate::peer::replicated_asset_snapshot_count(world);
     Ok(count)
 }
 
@@ -314,6 +315,7 @@ fn encode_snapshot_asset_modifies(world: &World, output: &mut Vec<u8>) -> Result
     encode!(core.environments, N2Environment);
     encode!(core.pbr_materials, N2PbrMaterial);
     encode!(core.animations, N2Animation);
+    crate::peer::encode_replicated_asset_snapshot(world, output)?;
     Ok(())
 }
 
