@@ -151,14 +151,16 @@ mod tests {
     }
 
     #[test]
-    fn websocket_main_and_oob_links_join_a_direct_child() {
+    fn websocket_main_prefers_websocket_oob_when_tcp_is_available() {
         let _network = network_test();
         let main = free_address();
         let oob = free_address();
         let url = format!("ws://{main}/main");
         let mut parent = app(
             N2SessionRole::Bookkeeper,
-            N2TransportPlugin::default().with_websocket(main, oob, "/oob"),
+            N2TransportPlugin::default()
+                .with_tcp("127.0.0.1:0", "127.0.0.1:0")
+                .with_websocket(main, oob, "/oob"),
         );
         let mut child = app(
             N2SessionRole::Join {
@@ -173,6 +175,17 @@ mod tests {
             Some(1)
         );
         assert_fetched(&child, key, &bytes);
+        let mut edges = child.world_mut().query::<&TransportEdge>();
+        let connector = edges
+            .single(child.world())
+            .unwrap()
+            .oob_connector
+            .as_ref()
+            .unwrap();
+        assert!(matches!(
+            connector.channel.endpoints.0.as_slice(),
+            [generated::OOBEndpoint::WebSocket(_), generated::OOBEndpoint::TCP(_)]
+        ));
     }
 
     #[test]

@@ -1,0 +1,70 @@
+# bevy_noodles2
+
+`bevy_noodles2` connects Bevy 0.20 apps through NOODLES2 sessions. Peers can publish and receive scene entities, transforms, meshes, and materials, as well as exchange events, make RPC calls, and work with shared parameters and session-timed animations. The crate provides `N2Plugin` for session integration and `N2TransportPlugin` for TCP and WebSocket connections.
+
+## Run your first example
+
+Run the commands from the repository root with a current stable Rust toolchain and a graphical desktop. On Ubuntu, install the same system libraries used by CI.
+
+```sh
+sudo apt-get install libasound2-dev libudev-dev libwayland-dev
+```
+
+Start the publisher in one terminal and leave it running.
+
+```sh
+cargo run --example simple_mesh_publisher
+```
+
+Open a second terminal in the same directory and start the viewer.
+
+```sh
+cargo run --example scene_client
+```
+
+Both windows should show a red sphere, a green cube, and a blue cone. In the viewer, right-drag to orbit, middle-drag to pan, and scroll to zoom.
+
+## Connect a web client
+
+Every example host starts both TCP and WebSocket listeners. Point a NOODLES2 web client at `ws://127.0.0.1:7101/main`. The host advertises `ws://127.0.0.1:7102/oob` for out-of-band asset transfers during the session handshake.
+
+The included desktop clients still join over TCP at `127.0.0.1:7100`. The listeners bind to loopback, so run your web client on the same machine. Stop the current host before starting another one.
+
+## Scene examples
+
+| Example | What it demonstrates |
+| --- | --- |
+| [`simple_mesh_publisher`](examples/simple_mesh_publisher.rs) | Hosts a session and publishes meshes and materials created in Bevy. |
+| [`scene_client`](examples/scene_client.rs) | Joins a publisher and renders the replicated scene with a local orbit camera. |
+| [`gltf_publisher`](examples/gltf_publisher.rs) | Hosts a session and publishes scenes loaded from `.gltf` or `.glb` files. Start `scene_client` to view them. |
+| [`gltf_client`](examples/gltf_client.rs) | Joins a running publisher, views its scene, and publishes its own imported models back to the session. It uses the same camera controls as `scene_client`. |
+
+Both glTF examples take one or more file paths after `--`. Use the included fixture to try either direction from the repository root.
+
+```sh
+# Host with an imported model, then run scene_client in a second terminal.
+cargo run --example gltf_publisher -- tests/fixtures/hierarchy.gltf
+
+# With simple_mesh_publisher running as host, join and publish a model.
+cargo run --example gltf_client -- tests/fixtures/hierarchy.gltf
+```
+
+Models keep their authored coordinates. Scroll to zoom out or pan in the client to bring the fixture’s triangle into view. Keep any external buffers and textures at the paths referenced by the glTF file. The examples replicate static triangle meshes with solid colors or sRGB RGBA8 base-color textures.
+
+## Interactive examples
+
+Start an example in one terminal with `cargo run --example NAME`. In a second terminal, join with `cargo run --example NAME -- --join`. Replace `NAME` in both commands with the same example from the table.
+
+| Example | What to try |
+| --- | --- |
+| [`event_pulse`](examples/event_pulse.rs) | Press **Space** in either window. The indicator flashes on both peers and identifies the sender, demonstrating session events. |
+| [`transform_proposal`](examples/transform_proposal.rs) | Hold the **arrow keys** in the client to move the preview and propose a position for the green cube. The host clamps the cube’s position. Release the keys to withdraw the proposal. |
+| [`global_spacing`](examples/global_spacing.rs) | Press **Up** or **Down** in the client to propose a new value for the shared spacing parameter. The host applies it within the allowed range and moves the shapes on both peers. |
+| [`rpc_recolor`](examples/rpc_recolor.rs) | Press **R** in the client to call the host’s recolor endpoint. The sphere changes color on both peers and the client displays the RPC result. |
+| [`looping_animation`](examples/looping_animation.rs) | Let the red sphere animate on the host before joining. The client picks up the loop at its current phase using the shared session clock. |
+
+## Run the tests
+
+```sh
+cargo test --all-targets
+```

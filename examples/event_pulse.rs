@@ -2,6 +2,9 @@
 //! instance with `cargo run --example event_pulse -- --join`.
 //! Press Space in either window to flash the indicator on both peers.
 
+#[path = "common/transport.rs"]
+mod transport;
+
 use bevy::prelude::*;
 use bevy_noodles2::prelude::*;
 
@@ -22,7 +25,7 @@ fn main() -> Result<(), &'static str> {
     let (role, transport, title) = match std::env::args().nth(1).as_deref() {
         None => (
             N2SessionRole::Bookkeeper,
-            N2TransportPlugin::default().with_tcp(ADDRESS, "127.0.0.1:0"),
+            transport::host_transport(ADDRESS),
             "NOODLES2 pulse host",
         ),
         Some("--join") => (

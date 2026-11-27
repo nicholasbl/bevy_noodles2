@@ -56,6 +56,24 @@ impl Listener {
         })
     }
 
+    fn log_open(&self, channel: &str) {
+        let (scheme, listener, path) = match self {
+            Self::Tcp(listener) => ("tcp", listener, ""),
+            Self::WebSocket(listener, path) => ("ws", listener, path.as_deref().unwrap_or("")),
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            Self::Unix(listener) => {
+                bevy::log::info!(
+                    "NOODLES2 listening for {channel} on unix://{}",
+                    listener.path.display()
+                );
+                return;
+            }
+        };
+        if let Ok(address) = listener.local_addr() {
+            bevy::log::info!("NOODLES2 listening for {channel} on {scheme}://{address}{path}");
+        }
+    }
+
     fn oob_endpoint(&self) -> Result<generated::OOBEndpoint> {
         Ok(match self {
             Self::Tcp(listener) => generated::OOBEndpoint::TCP(generated::OOBTCPEndpoint {
@@ -186,7 +204,14 @@ async fn run_listeners(
     }
     let endpoints = generated::OOBEndpoints(endpoints);
     for address in main {
-        listeners.push((Listener::bind(address).await?, Some(endpoints.clone())));
+        let mut advertised = endpoints.clone();
+        if matches!(address, ListenAddress::WebSocket(..)) {
+            // Browser peers need an OOB endpoint they can open over WebSocket.
+            advertised
+                .0
+                .sort_by_key(|endpoint| !matches!(endpoint, generated::OOBEndpoint::WebSocket(_)));
+        }
+        listeners.push((Listener::bind(address).await?, Some(advertised)));
     }
     futures::future::try_join_all(
         listeners
@@ -202,6 +227,7 @@ async fn accept_connections(
     endpoints: Option<generated::OOBEndpoints>,
     services: ListenerServices,
 ) -> Result<()> {
+    listener.log_open(if endpoints.is_some() { "main" } else { "OOB" });
     loop {
         let context = services.clone();
         match &listener {

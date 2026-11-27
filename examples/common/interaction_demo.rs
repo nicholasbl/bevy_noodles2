@@ -1,5 +1,7 @@
 #[path = "scene.rs"]
 mod scene;
+#[path = "transport.rs"]
+mod transport;
 #[path = "view.rs"]
 mod view;
 
@@ -30,7 +32,7 @@ pub fn run(
     let (role, transport) = match std::env::args().nth(1).as_deref() {
         None => (
             N2SessionRole::Bookkeeper,
-            N2TransportPlugin::default().with_tcp(view::MAIN, "127.0.0.1:0"),
+            transport::host_transport(view::MAIN),
         ),
         Some("--join") => (
             N2SessionRole::Join {

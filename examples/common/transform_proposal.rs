@@ -1,5 +1,15 @@
-use bevy::prelude::*;
-use bevy_noodles2::{generated as wire, prelude::*};
+use std::io::Cursor;
+
+use bevy::{ecs::error::Result, prelude::*};
+use bevy_noodles2::{
+    component::{ComponentTypeKey, N2Component, N2ComponentAppExt},
+    generated as wire,
+    peer::{
+        IncomingDecodeContext, IncomingMirrorContext, N2IncomingAppExt, N2IncomingComponent,
+        UpstreamEncodeContext,
+    },
+    prelude::*,
+};
 
 use super::{
     interaction_demo::{DemoStatus, is_client, is_host},
@@ -12,6 +22,57 @@ pub const LIMIT: f32 = 1.25;
 #[derive(Component)]
 struct Movable;
 
+#[derive(Component)]
+struct DemoComponent<T: Send + Sync + 'static, const ID: u16>(T);
+
+impl<T: wire::JawWrite + Send + Sync + 'static, const ID: u16> N2Component
+    for DemoComponent<T, ID>
+{
+    const TYPE: ComponentTypeKey = ComponentTypeKey::new(wire::EXTENSION_CORE, ID);
+
+    fn encode(&self, _world: &World, output: &mut Vec<u8>) -> Result<()> {
+        self.0.jaw_write(output)?;
+        Ok(())
+    }
+}
+
+impl<T, const ID: u16> N2IncomingComponent for DemoComponent<T, ID>
+where
+    T: wire::JawRead + wire::JawWrite + Clone + Send + Sync + 'static,
+{
+    type Component = Self;
+    const TYPE: ComponentTypeKey = <Self as N2Component>::TYPE;
+
+    fn decode(reader: &mut Cursor<&[u8]>, _context: &IncomingDecodeContext<'_>) -> Result<Self> {
+        Ok(Self(T::jaw_read(reader)?))
+    }
+
+    fn mirror(source: &Self, _context: &IncomingMirrorContext<'_>) -> Result<Self> {
+        Ok(Self(source.0.clone()))
+    }
+
+    fn encode_upstream(
+        source: &Self,
+        _context: &UpstreamEncodeContext<'_>,
+        output: &mut Vec<u8>,
+    ) -> Result<()> {
+        source.0.jaw_write(output)?;
+        Ok(())
+    }
+}
+
+impl<T: Send + Sync + 'static, const ID: u16> From<T> for DemoComponent<T, ID> {
+    fn from(value: T) -> Self {
+        Self(value)
+    }
+}
+
+type Selectable = DemoComponent<wire::CanSelectComponent, { wire::CORE_COMP_CAN_SELECT }>;
+type Interactive = DemoComponent<wire::InteractiveComponent, { wire::CORE_COMP_INTERACTIVE }>;
+type HitBounds =
+    DemoComponent<wire::InteractionBoundsComponent, { wire::CORE_COMP_INTERACTION_BOUNDS }>;
+type Translation = DemoComponent<wire::CanTranslateComponent, { wire::CORE_COMP_CAN_TRANSLATE }>;
+
 struct Drag {
     target: Entity,
     parent: Entity,
@@ -21,13 +82,22 @@ struct Drag {
 }
 
 pub fn install(app: &mut App) {
-    app.add_systems(PostStartup, setup_target.run_if(is_host))
+    app.register_n2_component::<Selectable>()
+        .register_n2_component::<Interactive>()
+        .register_n2_component::<HitBounds>()
+        .register_n2_component::<Translation>()
+        .register_n2_incoming_component::<Selectable>()
+        .register_n2_incoming_component::<Interactive>()
+        .register_n2_incoming_component::<HitBounds>()
+        .register_n2_incoming_component::<Translation>()
+        .add_systems(PostStartup, setup_target.run_if(is_host))
         .add_systems(Update, move_preview.run_if(is_client))
         .add_systems(Update, apply_transform_proposals.run_if(is_host));
 }
 
-fn setup_target(mut commands: Commands, meshes: Query<(Entity, &Name), With<Mesh3d>>) {
-    let Some((target, _)) = meshes.iter().find(|(_, name)| name.as_str() == TARGET) else {
+fn setup_target(mut commands: Commands, meshes: Query<(Entity, &Name, &Transform), With<Mesh3d>>) {
+    let Some((target, _, transform)) = meshes.iter().find(|(_, name, _)| name.as_str() == TARGET)
+    else {
         return;
     };
     let parent = commands
@@ -36,7 +106,48 @@ fn setup_target(mut commands: Commands, meshes: Query<(Entity, &Name), With<Mesh
             Transform::from_rotation(Quat::from_rotation_y(0.65)),
         ))
         .id();
-    commands.entity(target).insert((Movable, ChildOf(parent)));
+    let limit = wire::AxisRange {
+        min: -LIMIT,
+        max: LIMIT,
+    };
+    let locked = wire::AxisRange {
+        min: transform.translation.y,
+        max: transform.translation.y,
+    };
+    let mut flags = wire::AllowedAxisFlags::default();
+    flags.set_x_min_enable(1);
+    flags.set_x_max_enable(1);
+    flags.set_y_min_enable(1);
+    flags.set_y_max_enable(1);
+    flags.set_z_min_enable(1);
+    flags.set_z_max_enable(1);
+    let bounds = wire::ConservativeBounds::AABB(wire::AABB {
+        min: wire::Vec3 {
+            x: -0.25,
+            y: -0.25,
+            z: -0.25,
+        },
+        max: wire::Vec3 {
+            x: 0.25,
+            y: 0.25,
+            z: 0.25,
+        },
+    });
+    commands.entity(target).insert((
+        Movable,
+        ChildOf(parent),
+        Selectable::from(wire::CanSelectComponent),
+        Interactive::from(wire::InteractiveComponent),
+        HitBounds::from(wire::InteractionBoundsComponent { bounds }),
+        Translation::from(wire::CanTranslateComponent {
+            axes: wire::AllowedAxis {
+                x: limit,
+                y: locked,
+                z: limit,
+                flags,
+            },
+        }),
+    ));
 }
 
 fn proposal_value(value: &Transform) -> N2TransformProposal {

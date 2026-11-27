@@ -2,6 +2,8 @@
 
 #[path = "common/scene.rs"]
 mod scene;
+#[path = "common/transport.rs"]
+mod transport;
 #[path = "common/view.rs"]
 mod view;
 
@@ -17,10 +19,7 @@ fn main() {
             }),
             ..Default::default()
         }))
-        .add_plugins((
-            N2Plugin,
-            N2TransportPlugin::default().with_tcp(view::MAIN, "127.0.0.1:0"),
-        ))
+        .add_plugins((N2Plugin, transport::host_transport(view::MAIN)))
         .add_systems(Startup, (scene::spawn_axis_scene, setup_view))
         .run();
 }

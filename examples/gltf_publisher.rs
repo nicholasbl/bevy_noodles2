@@ -5,6 +5,8 @@
 
 #[path = "common/gltf.rs"]
 mod gltf;
+#[path = "common/transport.rs"]
+mod transport;
 #[path = "common/view.rs"]
 mod view;
 
@@ -32,10 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }),
         ..Default::default()
     }))
-    .add_plugins((
-        N2Plugin,
-        N2TransportPlugin::default().with_tcp(view::MAIN, "127.0.0.1:0"),
-    ))
+    .add_plugins((N2Plugin, transport::host_transport(view::MAIN)))
     .add_systems(Startup, setup_view)
     .run();
     Ok(())
