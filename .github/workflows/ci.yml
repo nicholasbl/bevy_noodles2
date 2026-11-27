@@ -22,5 +22,9 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Check all targets
         run: cargo check --all-targets
+      - name: Report disk space
+        run: df -h .
       - name: Test all targets
+        env:
+          CARGO_PROFILE_TEST_DEBUG: "0"
         run: cargo test --all-targets
