@@ -6,23 +6,22 @@
 mod client;
 #[path = "common/gltf.rs"]
 mod gltf;
-
-use std::{io, path::PathBuf};
+#[path = "common/network_args.rs"]
+mod network_args;
 
 use bevy::prelude::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let paths: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let (host, paths) = network_args::parse(std::env::args_os().skip(1), "--connect-host", true)?;
     if paths.is_empty() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "usage: cargo run --example gltf_client -- <file.gltf|file.glb> [...]",
-        )
-        .into());
+        return Err(
+            "usage: cargo run --example gltf_client -- [--connect-host HOST] <file.gltf|file.glb> [...]"
+                .into(),
+        );
     }
 
     let mut app = App::new();
     gltf::register_files(&mut app, paths)?;
-    client::run(app, "NOODLES2 glTF client");
+    client::run(app, "NOODLES2 glTF client", &host);
     Ok(())
 }

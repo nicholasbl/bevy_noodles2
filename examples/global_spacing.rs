@@ -8,7 +8,7 @@ mod interaction_demo;
 #[path = "common/proposal_authority.rs"]
 mod proposal_authority;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), String> {
     interaction_demo::run(
         "NOODLES2 global spacing",
         "Client: Up / Down changes scene spacing",

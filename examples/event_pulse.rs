@@ -2,13 +2,12 @@
 //! instance with `cargo run --example event_pulse -- --join`.
 //! Press Space in either window to flash the indicator on both peers.
 
-#[path = "common/transport.rs"]
-mod transport;
+#[path = "common/demo_session.rs"]
+mod demo_session;
 
 use bevy::prelude::*;
 use bevy_noodles2::prelude::*;
 
-const ADDRESS: &str = "127.0.0.1:7100";
 const REGISTRY: &str = "Pulse demo";
 const PULSE: u16 = 0;
 
@@ -21,23 +20,12 @@ struct Flash {
 #[derive(Component)]
 struct Indicator;
 
-fn main() -> Result<(), &'static str> {
-    let (role, transport, title) = match std::env::args().nth(1).as_deref() {
-        None => (
-            N2SessionRole::Bookkeeper,
-            transport::host_transport(ADDRESS),
-            "NOODLES2 pulse host",
-        ),
-        Some("--join") => (
-            N2SessionRole::Join {
-                parent: N2ParentEndpoint::Tcp {
-                    address: ADDRESS.into(),
-                },
-            },
-            N2TransportPlugin::default(),
-            "NOODLES2 pulse client",
-        ),
-        _ => return Err("usage: cargo run --example event_pulse -- [--join]"),
+fn main() -> Result<(), String> {
+    let (role, transport) = demo_session::from_args()?;
+    let title = if role == N2SessionRole::Bookkeeper {
+        "NOODLES2 pulse host"
+    } else {
+        "NOODLES2 pulse client"
     };
     App::new()
         .insert_resource(role)

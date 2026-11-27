@@ -5,24 +5,23 @@
 
 #[path = "common/gltf.rs"]
 mod gltf;
+#[path = "common/network_args.rs"]
+mod network_args;
 #[path = "common/transport.rs"]
 mod transport;
 #[path = "common/view.rs"]
 mod view;
 
-use std::{io, path::PathBuf};
-
 use bevy::prelude::*;
 use bevy_noodles2::prelude::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let paths: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let (host, paths) = network_args::parse(std::env::args_os().skip(1), "--bind-host", true)?;
     if paths.is_empty() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "usage: cargo run --example gltf_publisher -- <file.gltf|file.glb> [...]",
-        )
-        .into());
+        return Err(
+            "usage: cargo run --example gltf_publisher -- [--bind-host HOST] <file.gltf|file.glb> [...]"
+                .into(),
+        );
     }
 
     let mut app = App::new();
@@ -34,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }),
         ..Default::default()
     }))
-    .add_plugins((N2Plugin, transport::host_transport(view::MAIN)))
+    .add_plugins((N2Plugin, transport::host_transport(&host)))
     .add_systems(Startup, setup_view)
     .run();
     Ok(())

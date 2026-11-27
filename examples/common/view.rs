@@ -1,7 +1,6 @@
 use bevy::prelude::*;
 use bevy_noodles2::prelude::NoN2Publish;
 
-pub const MAIN: &str = "127.0.0.1:7100";
 pub const CAMERA_POSITION: Vec3 = Vec3::new(3.0, 2.5, 4.0);
 pub const CAMERA_TARGET: Vec3 = Vec3::splat(1.0 / 3.0);
 

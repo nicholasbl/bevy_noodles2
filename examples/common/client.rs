@@ -13,11 +13,14 @@ use bevy::{
     window::PrimaryWindow,
 };
 use bevy_noodles2::prelude::*;
+use url::Host;
 
-pub fn run(mut app: App, title: &str) {
+use super::network_args::TCP_PORT;
+
+pub fn run(mut app: App, title: &str, host: &Host<String>) {
     app.insert_resource(N2SessionRole::Join {
         parent: N2ParentEndpoint::Tcp {
-            address: view::MAIN.into(),
+            address: format!("{host}:{TCP_PORT}"),
         },
     })
     .add_plugins(DefaultPlugins.set(WindowPlugin {

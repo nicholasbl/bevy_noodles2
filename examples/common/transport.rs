@@ -1,10 +1,10 @@
 use bevy_noodles2::prelude::N2TransportPlugin;
+use url::Host;
 
-const WEBSOCKET_MAIN: &str = "127.0.0.1:7101";
-const WEBSOCKET_OOB: &str = "127.0.0.1:7102";
+use super::network_args::TCP_PORT;
 
-pub fn host_transport(tcp_main: &str) -> N2TransportPlugin {
+pub fn host_transport(host: &Host<String>) -> N2TransportPlugin {
     N2TransportPlugin::default()
-        .with_tcp(tcp_main, "127.0.0.1:0")
-        .with_websocket(WEBSOCKET_MAIN, WEBSOCKET_OOB, "/oob")
+        .with_tcp(format!("{host}:{TCP_PORT}"), format!("{host}:0"))
+        .with_websocket(format!("{host}:7101"), format!("{host}:7102"), "/oob")
 }

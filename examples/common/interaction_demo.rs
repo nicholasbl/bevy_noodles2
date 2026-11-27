@@ -1,7 +1,7 @@
+#[path = "demo_session.rs"]
+mod demo_session;
 #[path = "scene.rs"]
 mod scene;
-#[path = "transport.rs"]
-mod transport;
 #[path = "view.rs"]
 mod view;
 
@@ -24,26 +24,8 @@ pub fn is_client(role: Res<N2SessionRole>) -> bool {
     matches!(*role, N2SessionRole::Join { .. })
 }
 
-pub fn run(
-    title: &str,
-    instructions: &'static str,
-    configure: fn(&mut App),
-) -> Result<(), &'static str> {
-    let (role, transport) = match std::env::args().nth(1).as_deref() {
-        None => (
-            N2SessionRole::Bookkeeper,
-            transport::host_transport(view::MAIN),
-        ),
-        Some("--join") => (
-            N2SessionRole::Join {
-                parent: N2ParentEndpoint::Tcp {
-                    address: view::MAIN.into(),
-                },
-            },
-            N2TransportPlugin::default(),
-        ),
-        _ => return Err("start without arguments to host, or pass --join"),
-    };
+pub fn run(title: &str, instructions: &'static str, configure: fn(&mut App)) -> Result<(), String> {
+    let (role, transport) = demo_session::from_args()?;
     let title = format!(
         "{title} ({})",
         if role == N2SessionRole::Bookkeeper {

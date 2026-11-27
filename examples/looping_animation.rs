@@ -6,7 +6,7 @@ mod interaction_demo;
 #[path = "common/looping_animation.rs"]
 mod looping_animation;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), String> {
     interaction_demo::run(
         "NOODLES2 looping animation",
         "The red sphere loops against session time. Join at any point.",

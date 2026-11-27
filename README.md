@@ -26,9 +26,18 @@ Both windows should show a red sphere, a green cube, and a blue cone. In the vie
 
 ## Connect a web client
 
-Every example host starts both TCP and WebSocket listeners. Point a NOODLES2 web client at `ws://127.0.0.1:7101/main`. The host advertises `ws://127.0.0.1:7102/oob` for out-of-band asset transfers during the session handshake.
+Every example host starts both TCP and WebSocket listeners on `127.0.0.1` by default. On the same machine, point a NOODLES2 web client at `ws://127.0.0.1:7101/main`. WebSocket asset transfers use port `7102` and path `/oob`.
 
-The included desktop clients still join over TCP at `127.0.0.1:7100`. The listeners bind to loopback, so run your web client on the same machine. Stop the current host before starting another one.
+## Connect from another machine
+
+Pass `--bind-host 0.0.0.0` to any example host to listen on all IPv4 interfaces. From another machine, pass the host machine's IP address or hostname to `--connect-host`. For example, if the publisher is at `192.168.1.10`, run these commands on the host and client machines respectively.
+
+```sh
+cargo run --example simple_mesh_publisher -- --bind-host 0.0.0.0
+cargo run --example scene_client -- --connect-host 192.168.1.10
+```
+
+For a web client, use `ws://192.168.1.10:7101/main`. The desktop examples connect over TCP on port `7100` and use a dynamically assigned TCP port for asset transfers. Stop the current host before starting another one on the same ports.
 
 ## Scene examples
 
@@ -39,7 +48,7 @@ The included desktop clients still join over TCP at `127.0.0.1:7100`. The listen
 | [`gltf_publisher`](examples/gltf_publisher.rs) | Hosts a session and publishes scenes loaded from `.gltf` or `.glb` files. Start `scene_client` to view them. |
 | [`gltf_client`](examples/gltf_client.rs) | Joins a running publisher, views its scene, and publishes its own imported models back to the session. It uses the same camera controls as `scene_client`. |
 
-Both glTF examples take one or more file paths after `--`. Use the included fixture to try either direction from the repository root.
+Both glTF examples take one or more file paths after Cargo's `--`. Pass `--bind-host HOST` to the publisher or `--connect-host HOST` to the client before the file paths. Use the included fixture to try either direction from the repository root.
 
 ```sh
 # Host with an imported model, then run scene_client in a second terminal.
@@ -53,7 +62,7 @@ Models keep their authored coordinates. Scroll to zoom out or pan in the client 
 
 ## Interactive examples
 
-Start an example in one terminal with `cargo run --example NAME`. In a second terminal, join with `cargo run --example NAME -- --join`. Replace `NAME` in both commands with the same example from the table.
+Start an example in one terminal with `cargo run --example NAME`. In a second terminal, join with `cargo run --example NAME -- --join`. Replace `NAME` in both commands with the same example from the table. To run on separate machines, append `-- --bind-host 0.0.0.0` to the host command and `--connect-host HOST` after `--join` on the client.
 
 | Example | What to try |
 | --- | --- |

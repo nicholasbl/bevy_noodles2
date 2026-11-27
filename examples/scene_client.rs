@@ -4,9 +4,13 @@
 
 #[path = "common/client.rs"]
 mod client;
+#[path = "common/network_args.rs"]
+mod network_args;
 
 use bevy::prelude::*;
 
-fn main() {
-    client::run(App::new(), "NOODLES2 scene client");
+fn main() -> Result<(), String> {
+    let (host, _) = network_args::parse(std::env::args_os().skip(1), "--connect-host", false)?;
+    client::run(App::new(), "NOODLES2 scene client", &host);
+    Ok(())
 }

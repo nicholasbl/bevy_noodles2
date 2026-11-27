@@ -6,7 +6,7 @@ mod interaction_demo;
 #[path = "common/rpc_recolor.rs"]
 mod rpc_recolor;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), String> {
     interaction_demo::run(
         "NOODLES2 RPC recolor",
         "Client: R calls the host to recolor the sphere",

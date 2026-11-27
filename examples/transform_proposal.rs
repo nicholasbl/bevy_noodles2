@@ -8,7 +8,7 @@ mod proposal_authority;
 #[path = "common/transform_proposal.rs"]
 mod transform_proposal;
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), String> {
     interaction_demo::run(
         "NOODLES2 transform proposal",
         "Client: hold arrows to move the ghost. Release to withdraw.\nThe host clamps the green cube's position.",
