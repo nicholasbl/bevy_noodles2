@@ -16,10 +16,10 @@ cargo run --example global_spacing
 Start the agent peer in a second terminal or launch it as a child process.
 
 ```sh
-cargo run -p bevy_noodles2_agent --bin agent_peer -- --connect 127.0.0.1:7100 --output target/agent-runs
+cargo run -p bevy_noodles2_agent --bin agent_peer -- --connect 127.0.0.1:51000 --output target/agent-runs
 ```
 
-`--connect` also accepts a WebSocket URL such as `ws://127.0.0.1:7101/main`.
+`--connect` defaults to `127.0.0.1:51000` and also accepts a WebSocket URL such as `ws://127.0.0.1:53000/main`.
 Output defaults to the system temporary directory under `noodles2-agent`. Each
 process creates its own run directory. Offscreen capture requires a working
 Bevy graphics backend.
@@ -80,7 +80,7 @@ host configuration. For example, in a host that accepts `mcpServers` JSON:
   "mcpServers": {
     "noodles2": {
       "command": "/path/to/bevy_noodles2/target/debug/n2-agent-mcp",
-      "args": ["--connect", "127.0.0.1:7100", "--output", "/path/to/agent-runs"]
+      "args": ["--connect", "127.0.0.1:51000", "--output", "/path/to/agent-runs"]
     }
   }
 }

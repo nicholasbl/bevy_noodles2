@@ -1,10 +1,36 @@
-use bevy_noodles2::prelude::N2TransportPlugin;
-use url::Host;
+use std::{ffi::OsString, path::PathBuf};
 
-use super::network_args::TCP_PORT;
+use bevy_noodles2::peer_transport::{N2_TCP_PORT, N2_WEBSOCKET_PORT, N2TransportPlugin};
 
-pub fn host_transport(host: &Host<String>) -> N2TransportPlugin {
-    N2TransportPlugin::default()
-        .with_tcp(format!("{host}:{TCP_PORT}"), format!("{host}:0"))
-        .with_websocket(format!("{host}:7101"), format!("{host}:7102"), "/oob")
+use super::network_args::{self, NetworkArgs};
+
+pub fn from_args(
+    args: impl IntoIterator<Item = OsString>,
+    allow_paths: bool,
+) -> Result<(N2TransportPlugin, Vec<PathBuf>), String> {
+    let (
+        NetworkArgs {
+            host,
+            ports: [tcp, tcp_oob, websocket, websocket_oob],
+        },
+        paths,
+    ) = network_args::parse(
+        args,
+        "--bind-host",
+        [
+            ("--tcp-port", N2_TCP_PORT),
+            ("--tcp-oob-port", N2_TCP_PORT + 1),
+            ("--ws-port", N2_WEBSOCKET_PORT),
+            ("--ws-oob-port", N2_WEBSOCKET_PORT + 1),
+        ],
+        allow_paths,
+    )?;
+    let transport = N2TransportPlugin::default()
+        .with_tcp(format!("{host}:{tcp}"), format!("{host}:{tcp_oob}"))
+        .with_websocket(
+            format!("{host}:{websocket}"),
+            format!("{host}:{websocket_oob}"),
+            "/oob",
+        );
+    Ok((transport, paths))
 }

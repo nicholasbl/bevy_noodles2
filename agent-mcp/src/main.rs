@@ -77,7 +77,7 @@ impl Config {
         };
         Ok(Self {
             peer,
-            connect: connect.unwrap_or_else(|| "127.0.0.1:7100".into()),
+            connect: connect.unwrap_or_else(|| "127.0.0.1:51000".into()),
             output: output.unwrap_or_else(|| std::env::temp_dir().join("noodles2-agent")),
         })
     }

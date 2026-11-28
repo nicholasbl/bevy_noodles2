@@ -9,7 +9,7 @@ use bevy::{
     app::ScheduleRunnerPlugin, prelude::*, render::RenderPlugin, window::ExitCondition,
     winit::WinitPlugin,
 };
-use bevy_noodles2::prelude::*;
+use bevy_noodles2::{peer_transport::N2_TCP_PORT, prelude::*};
 use bevy_noodles2_agent::{AgentClient, AgentPlugin, dispatch_line};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -81,7 +81,7 @@ fn arguments(args: impl IntoIterator<Item = OsString>) -> io::Result<(N2ParentEn
             _ => return Err(usage()),
         }
     }
-    let address = address.unwrap_or_else(|| "127.0.0.1:7100".into());
+    let address = address.unwrap_or_else(|| format!("127.0.0.1:{N2_TCP_PORT}"));
     let parent = if address.starts_with("ws://") {
         N2ParentEndpoint::WebSocket { url: address }
     } else if address.contains("://") {

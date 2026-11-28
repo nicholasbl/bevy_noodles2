@@ -26,7 +26,18 @@ Both windows should show a red sphere, a green cube, and a blue cone. In the vie
 
 ## Connect a web client
 
-Every example host starts both TCP and WebSocket listeners on `127.0.0.1` by default. On the same machine, point a NOODLES2 web client at `ws://127.0.0.1:7101/main`. WebSocket asset transfers use port `7102` and path `/oob`.
+Every example host starts both TCP and WebSocket listeners on `127.0.0.1` by default. On the same machine, point a NOODLES2 web client at `ws://127.0.0.1:53000/main`. WebSocket asset transfers use port `53001` and path `/oob`.
+
+The defaults fall within the recommended ranges of `51000–52999` for raw TCP and `53000–54999` for WebSocket. [NOODLES2 port recommendations](https://github.com/InsightCenterNoodles/Noodles2#recommended-listener-ports)
+
+| Listener | Default port | Host option |
+| --- | ---: | --- |
+| TCP main | `51000` | `--tcp-port PORT` |
+| TCP asset transfer | `51001` | `--tcp-oob-port PORT` |
+| WebSocket main | `53000` | `--ws-port PORT` |
+| WebSocket asset transfer | `53001` | `--ws-oob-port PORT` |
+
+To use a different TCP main port, pass `--tcp-port PORT` to the host and `--connect-port PORT` to the desktop client. Clients learn the asset transfer ports from the host. Pass `0` for an asset transfer port to let the operating system assign it.
 
 ## Connect from another machine
 
@@ -37,7 +48,7 @@ cargo run --example simple_mesh_publisher -- --bind-host 0.0.0.0
 cargo run --example scene_client -- --connect-host 192.168.1.10
 ```
 
-For a web client, use `ws://192.168.1.10:7101/main`. The desktop examples connect over TCP on port `7100` and use a dynamically assigned TCP port for asset transfers. Stop the current host before starting another one on the same ports.
+For a web client, use `ws://192.168.1.10:53000/main`. Stop the current host before starting another one on the same ports.
 
 ## Scene examples
 

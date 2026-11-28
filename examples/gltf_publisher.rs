@@ -16,10 +16,10 @@ use bevy::prelude::*;
 use bevy_noodles2::prelude::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let (host, paths) = network_args::parse(std::env::args_os().skip(1), "--bind-host", true)?;
+    let (transport, paths) = transport::from_args(std::env::args_os().skip(1), true)?;
     if paths.is_empty() {
         return Err(
-            "usage: cargo run --example gltf_publisher -- [--bind-host HOST] <file.gltf|file.glb> [...]"
+            "usage: cargo run --example gltf_publisher -- [--bind-host HOST] [--tcp-port PORT] [--tcp-oob-port PORT] [--ws-port PORT] [--ws-oob-port PORT] <file.gltf|file.glb> [...]"
                 .into(),
         );
     }
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }),
         ..Default::default()
     }))
-    .add_plugins((N2Plugin, transport::host_transport(&host)))
+    .add_plugins((N2Plugin, transport))
     .add_systems(Startup, setup_view)
     .run();
     Ok(())

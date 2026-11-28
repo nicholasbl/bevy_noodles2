@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use bevy_noodles2::prelude::*;
 
 fn main() -> Result<(), String> {
-    let (host, _) = network_args::parse(std::env::args_os().skip(1), "--bind-host", false)?;
+    let (transport, _) = transport::from_args(std::env::args_os().skip(1), false)?;
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
@@ -22,7 +22,7 @@ fn main() -> Result<(), String> {
             }),
             ..Default::default()
         }))
-        .add_plugins((N2Plugin, transport::host_transport(&host)))
+        .add_plugins((N2Plugin, transport))
         .add_systems(Startup, (scene::spawn_axis_scene, setup_view))
         .run();
     Ok(())

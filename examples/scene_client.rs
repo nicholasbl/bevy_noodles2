@@ -8,9 +8,26 @@ mod client;
 mod network_args;
 
 use bevy::prelude::*;
+use bevy_noodles2::peer_transport::N2_TCP_PORT;
+use network_args::NetworkArgs;
 
 fn main() -> Result<(), String> {
-    let (host, _) = network_args::parse(std::env::args_os().skip(1), "--connect-host", false)?;
-    client::run(App::new(), "NOODLES2 scene client", &host);
+    let (
+        NetworkArgs {
+            host,
+            ports: [port],
+        },
+        _,
+    ) = network_args::parse(
+        std::env::args_os().skip(1),
+        "--connect-host",
+        [("--connect-port", N2_TCP_PORT)],
+        false,
+    )?;
+    client::run(
+        App::new(),
+        "NOODLES2 scene client",
+        format!("{host}:{port}"),
+    );
     Ok(())
 }

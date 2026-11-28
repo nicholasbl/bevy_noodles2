@@ -1,5 +1,11 @@
 //! TCP and WebSocket adapters for symmetric peer edges.
 
+/// Suggested first raw TCP listener port in the NOODLES2 specification.
+pub const N2_TCP_PORT: u16 = 51000;
+
+/// Suggested first WebSocket listener port in the NOODLES2 specification.
+pub const N2_WEBSOCKET_PORT: u16 = 53000;
+
 use std::{
     io::Cursor,
     sync::{
