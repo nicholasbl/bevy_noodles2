@@ -22,3 +22,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 
 [dev-dependencies]
 bevy = { version = "0.20", features = ["pan_orbit_camera"] }
+
+[workspace]
+members = ["agent", "agent-mcp"]
+default-members = ["."]
+resolver = "3"

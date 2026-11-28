@@ -72,8 +72,15 @@ Start an example in one terminal with `cargo run --example NAME`. In a second te
 | [`rpc_recolor`](examples/rpc_recolor.rs) | Press **R** in the client to call the host’s recolor endpoint. The sphere changes color on both peers and the client displays the RPC result. |
 | [`looping_animation`](examples/looping_animation.rs) | Let the red sphere animate on the host before joining. The client picks up the loop at its current phase using the shared session clock. |
 
+## Agent peer
+
+The [companion crate](agent/README.md) lets a local tool runner inspect and
+capture the replicated scene, propose parameter edits, and save notes. The
+[optional MCP adapter](agent/README.md#connect-an-mcp-host) exposes those tools to
+an agent host.
+
 ## Run the tests
 
 ```sh
-cargo test --all-targets
+cargo test --workspace --all-targets
 ```
