@@ -6,8 +6,14 @@ pub const N2_TCP_PORT: u16 = 51000;
 /// Suggested first WebSocket listener port in the NOODLES2 specification.
 pub const N2_WEBSOCKET_PORT: u16 = 53000;
 
+mod discovery;
+pub use discovery::{
+    N2_DNS_SD_SERVICE, N2DiscoveredPeer, N2DiscoverySettings, discover_tcp_peers, resolve_tcp_peer,
+};
+
 use std::{
     io::Cursor,
+    net::SocketAddr,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -39,9 +45,11 @@ use crate::{
     oob::{OOBAssetResource, OOBContentKey, OOBPayload},
     peer::{
         N2InboundQueue, N2OutboundQueue, N2ParentEndpoint, N2PeerIdentity, N2PeerSet, N2Route,
-        N2SessionRole, N2SessionStatus,
+        N2SessionPhase, N2SessionRole, N2SessionStatus,
     },
 };
+
+use discovery::TcpAdvertisement;
 
 include!("types.rs");
 include!("runtime.rs");

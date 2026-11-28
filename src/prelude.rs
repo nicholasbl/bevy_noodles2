@@ -17,7 +17,10 @@ pub use crate::{
         N2Ownership, N2ParentEndpoint, N2PeerIdentity, N2PeerRecord, N2SessionClock,
         N2SessionPhase, N2SessionRole, N2SessionRoster, N2SessionStatus, replicated_asset_handle,
     },
-    peer_transport::{N2OobSettings, N2TransportPlugin, N2TransportStatus, N2TransportTimeouts},
+    peer_transport::{
+        N2DiscoveredPeer, N2DiscoverySettings, N2OobSettings, N2TransportPlugin, N2TransportStatus,
+        N2TransportTimeouts, discover_tcp_peers, resolve_tcp_peer,
+    },
     rpc::{
         N2RpcCall, N2RpcCallEvent, N2RpcCancelled, N2RpcCommandsExt, N2RpcEndpoint, N2RpcInvoke,
         N2RpcRespond, N2RpcResult, N2RpcSettings,

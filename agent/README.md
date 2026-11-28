@@ -20,6 +20,9 @@ cargo run -p bevy_noodles2_agent --bin agent_peer -- --connect 127.0.0.1:51000 -
 ```
 
 `--connect` defaults to `127.0.0.1:51000` and also accepts a WebSocket URL such as `ws://127.0.0.1:53000/main`.
+For a host advertising on the LAN, pass `--discover "Demo scene"` in place of
+`--connect`. Use the example scene client's `--list-peers` to see the available
+names.
 Output defaults to the system temporary directory under `noodles2-agent`. Each
 process creates its own run directory. Offscreen capture requires a working
 Bevy graphics backend.
@@ -88,7 +91,8 @@ host configuration. For example, in a host that accepts `mcpServers` JSON:
 
 The adapter launches `agent_peer` from the same directory by default. Pass
 `--peer /absolute/path/to/agent_peer` to select another binary. The adapter
-exposes the six methods above as MCP tools with underscores in their names,
+also accepts `--discover NAME` in place of `--connect ADDRESS`.
+It exposes the six methods above as MCP tools with underscores in their names,
 such as `scene_inspect` and `view_capture`. Captures are returned as MCP PNG
 image content with structured metadata. Try asking the agent to set scene
 spacing to 1.5 m and show before-and-after captures.

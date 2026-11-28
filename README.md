@@ -50,6 +50,31 @@ cargo run --example scene_client -- --connect-host 192.168.1.10
 
 For a web client, use `ws://192.168.1.10:53000/main`. Stop the current host before starting another one on the same ports.
 
+### Find a peer on the LAN
+
+Add `--advertise` to a host listening on a LAN interface. The public display
+name defaults to `N2PeerIdentity.name`. You can override it and add a short
+public description.
+
+```sh
+cargo run --example simple_mesh_publisher -- --bind-host 0.0.0.0 --advertise --display-name "Demo scene" --description "Lighting review"
+cargo run --example scene_client -- --list-peers
+cargo run --example scene_client -- --discover "Demo scene"
+```
+
+Discovery uses Bonjour-compatible DNS-SD on the local network. The list shows
+the full service name, which you can also pass to `--discover`. Demos that
+support `--join` accept `--join --discover NAME`. Use a direct address when
+multicast is unavailable.
+
+In your own app, call `N2TransportPlugin::advertise_tcp(N2DiscoverySettings::default())`
+on a plugin configured with main and asset TCP listeners. The service type is
+`_noodles2._tcp.local.`, and the advertisement uses the actual bound main
+port. The asset endpoint is negotiated during the connection handshake. On
+macOS, you can browse for advertisements with `dns-sd -B _noodles2._tcp local`.
+Run `cargo test --lib lan_discovery_joins_and_withdraws_a_session -- --ignored`
+on a multicast-capable network to check discovery, joining, and withdrawal.
+
 ## Scene examples
 
 | Example | What it demonstrates |

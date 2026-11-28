@@ -12,6 +12,8 @@ pub fn from_args(
         NetworkArgs {
             host,
             ports: [tcp, tcp_oob, websocket, websocket_oob],
+            advertise,
+            ..
         },
         paths,
     ) = network_args::parse(
@@ -32,5 +34,9 @@ pub fn from_args(
             format!("{host}:{websocket_oob}"),
             "/oob",
         );
+    let transport = match advertise {
+        Some(settings) => transport.advertise_tcp(settings),
+        None => transport,
+    };
     Ok((transport, paths))
 }

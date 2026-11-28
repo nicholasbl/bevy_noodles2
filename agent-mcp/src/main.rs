@@ -13,13 +13,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::parse(std::env::args_os().skip(1))?;
     std::fs::create_dir_all(&config.output)?;
     let output = config.output.canonicalize()?;
-    let (peer, mut worker) =
-        Peer::launch(&config.peer, &config.connect, &output).map_err(|error| {
-            io::Error::new(
-                error.kind(),
-                format!("Could not launch {}: {error}", config.peer.display()),
-            )
-        })?;
+    let (peer, mut worker) = Peer::launch(
+        &config.peer,
+        config.connection.0,
+        &config.connection.1,
+        &output,
+    )
+    .map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!("Could not launch {}: {error}", config.peer.display()),
+        )
+    })?;
     let service = AgentTools::new(peer, output)
         .serve(rmcp::transport::stdio())
         .await;
@@ -41,7 +46,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 struct Config {
     peer: PathBuf,
-    connect: String,
+    connection: (&'static str, String),
     output: PathBuf,
 }
 
@@ -49,20 +54,26 @@ impl Config {
     fn parse(args: impl IntoIterator<Item = OsString>) -> io::Result<Self> {
         let mut args = args.into_iter();
         let mut peer = None;
-        let mut connect = None;
+        let mut connection = None;
         let mut output = None;
         while let Some(argument) = args.next() {
             match argument.to_str() {
                 Some("--peer") if peer.is_none() => {
                     peer = Some(PathBuf::from(args.next().ok_or_else(usage)?));
                 }
-                Some("--connect") if connect.is_none() => {
-                    connect = Some(
+                Some("--connect" | "--discover") if connection.is_none() => {
+                    let flag = if argument == "--discover" {
+                        "--discover"
+                    } else {
+                        "--connect"
+                    };
+                    connection = Some((
+                        flag,
                         args.next()
                             .and_then(|arg| arg.into_string().ok())
                             .filter(|arg| !arg.is_empty() && !arg.starts_with('-'))
                             .ok_or_else(usage)?,
-                    );
+                    ));
                 }
                 Some("--output") if output.is_none() => {
                     output = Some(PathBuf::from(args.next().ok_or_else(usage)?));
@@ -77,7 +88,7 @@ impl Config {
         };
         Ok(Self {
             peer,
-            connect: connect.unwrap_or_else(|| "127.0.0.1:51000".into()),
+            connection: connection.unwrap_or_else(|| ("--connect", "127.0.0.1:51000".into())),
             output: output.unwrap_or_else(|| std::env::temp_dir().join("noodles2-agent")),
         })
     }
@@ -86,6 +97,6 @@ impl Config {
 fn usage() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "usage: n2-agent-mcp [--peer EXECUTABLE] [--connect HOST:PORT|ws://HOST:PORT/PATH] [--output DIRECTORY]",
+        "usage: n2-agent-mcp [--peer EXECUTABLE] [--connect HOST:PORT|ws://HOST:PORT/PATH | --discover NAME] [--output DIRECTORY]",
     )
 }

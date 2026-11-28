@@ -26,12 +26,13 @@ pub(crate) struct Peer(mpsc::Sender<Request>);
 impl Peer {
     pub(crate) fn launch(
         executable: &Path,
-        connect: &str,
+        connection_flag: &str,
+        target: &str,
         output: &Path,
     ) -> io::Result<(Self, JoinHandle<()>)> {
         let mut child = Command::new(executable)
-            .arg("--connect")
-            .arg(connect)
+            .arg(connection_flag)
+            .arg(target)
             .arg("--output")
             .arg(output)
             .stdin(Stdio::piped())

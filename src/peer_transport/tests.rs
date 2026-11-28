@@ -127,6 +127,100 @@ mod tests {
     }
 
     #[test]
+    fn discovery_uses_only_addresses_shared_by_main_and_asset_listeners() {
+        let address = |value: &str| value.parse::<SocketAddr>().unwrap();
+        let wildcard = address("0.0.0.0:51000");
+        let asset = address("192.0.2.10:51001");
+        let specific = address("192.0.2.10:51000");
+        assert_eq!(discovery_address(wildcard, asset), Some(specific));
+        assert_eq!(
+            discovery_address(specific, address("0.0.0.0:51001")),
+            Some(specific)
+        );
+        assert_eq!(
+            discovery_address(wildcard, address("127.0.0.1:51001")),
+            None
+        );
+        assert_eq!(discovery_address(address("127.0.0.1:51000"), asset), None);
+        assert_eq!(discovery_address(address("192.0.2.11:51000"), asset), None);
+        assert_eq!(discovery_address(address("[::]:51000"), asset), None);
+    }
+
+    #[test]
+    #[ignore = "requires a multicast-capable LAN interface"]
+    fn lan_discovery_joins_and_withdraws_a_session() {
+        let _network = network_test();
+        let name = format!("NOODLES2 test {}", uuid::Uuid::new_v4());
+        let description = "LAN discovery test";
+        let mut parent = app(
+            N2SessionRole::Bookkeeper,
+            N2TransportPlugin::default()
+                .with_tcp("0.0.0.0:0", "0.0.0.0:0")
+                .advertise_tcp(N2DiscoverySettings {
+                    display_name: Some(name.clone()),
+                    description: Some(description.into()),
+                }),
+        );
+        let (key, bytes) = publish_large_buffer(&mut parent);
+        for _ in 0..400 {
+            parent.update();
+            if parent
+                .world()
+                .resource::<TransportBridge>()
+                .discovery
+                .as_ref()
+                .is_some_and(|discovery| discovery.advertisement.is_some())
+            {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let timeout = Duration::from_secs(3);
+        let peers = discover_tcp_peers(timeout).unwrap();
+        let peer = peers
+            .iter()
+            .find(|peer| peer.display_name == name)
+            .expect("peer should be discoverable");
+        assert_eq!(peer.description.as_deref(), Some(description));
+        assert_eq!(peer.protocol_version, Some(generated::PROTOCOL_VERSION));
+        let browser = mdns_sd::ServiceDaemon::new().unwrap();
+        let events = browser.browse(N2_DNS_SD_SERVICE).unwrap();
+        let address = resolve_tcp_peer(&name, timeout).unwrap();
+        let mut child = app(
+            N2SessionRole::Join {
+                parent: N2ParentEndpoint::Tcp {
+                    address: address.to_string(),
+                },
+            },
+            N2TransportPlugin::default(),
+        );
+        drive_until_live(&mut parent, &mut child);
+        assert_fetched(&child, key, &bytes);
+        let deadline = Instant::now() + timeout;
+        loop {
+            let event = events
+                .recv_deadline(deadline)
+                .expect("persistent browser should resolve peer");
+            if matches!(event, mdns_sd::ServiceEvent::ServiceResolved(service) if service.fullname == peer.service_name)
+            {
+                break;
+            }
+        }
+        drop(parent);
+        let deadline = Instant::now() + timeout;
+        loop {
+            let event = events
+                .recv_deadline(deadline)
+                .expect("persistent browser should see peer withdrawn");
+            if matches!(event, mdns_sd::ServiceEvent::ServiceRemoved(_, name) if name == peer.service_name)
+            {
+                break;
+            }
+        }
+        browser.shutdown().unwrap().recv_timeout(timeout).unwrap();
+    }
+
+    #[test]
     fn tcp_main_and_oob_links_join_a_direct_child() {
         let _network = network_test();
         let main = free_address();

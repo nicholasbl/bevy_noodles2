@@ -10,31 +10,20 @@ mod gltf;
 mod network_args;
 
 use bevy::prelude::*;
-use bevy_noodles2::peer_transport::N2_TCP_PORT;
-use network_args::NetworkArgs;
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let (
-        NetworkArgs {
-            host,
-            ports: [port],
-        },
-        paths,
-    ) = network_args::parse(
-        std::env::args_os().skip(1),
-        "--connect-host",
-        [("--connect-port", N2_TCP_PORT)],
-        true,
-    )?;
+    let (address, paths) = network_args::parse_client(std::env::args_os().skip(1), true)?;
+    let Some(address) = address else {
+        return Ok(());
+    };
     if paths.is_empty() {
         return Err(
-            "usage: cargo run --example gltf_client -- [--connect-host HOST] [--connect-port PORT] <file.gltf|file.glb> [...]"
+            "usage: cargo run --example gltf_client -- [--connect-host HOST --connect-port PORT | --discover NAME] <file.gltf|file.glb> [...]"
                 .into(),
         );
     }
 
     let mut app = App::new();
     gltf::register_files(&mut app, paths)?;
-    client::run(app, "NOODLES2 glTF client", format!("{host}:{port}"));
+    client::run(app, "NOODLES2 glTF client", address);
     Ok(())
 }

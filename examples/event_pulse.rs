@@ -21,7 +21,9 @@ struct Flash {
 struct Indicator;
 
 fn main() -> Result<(), String> {
-    let (role, transport) = demo_session::from_args()?;
+    let Some((role, transport)) = demo_session::from_args()? else {
+        return Ok(());
+    };
     let title = if role == N2SessionRole::Bookkeeper {
         "NOODLES2 pulse host"
     } else {

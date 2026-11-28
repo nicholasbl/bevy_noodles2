@@ -89,9 +89,16 @@ pub struct N2TransportPlugin {
     main: Vec<ListenAddress>,
     oob: Vec<ListenAddress>,
     allow_unix_oob: bool,
+    discovery: Option<N2DiscoverySettings>,
 }
 
 impl N2TransportPlugin {
+    /// Advertise the first LAN-reachable main TCP listener with a matching TCP asset listener.
+    pub fn advertise_tcp(mut self, settings: N2DiscoverySettings) -> Self {
+        self.discovery = Some(settings);
+        self
+    }
+
     pub fn with_tcp(self, main: impl Into<String>, oob: impl Into<String>) -> Self {
         self.listen_main_tcp(main).listen_oob_tcp(oob)
     }
@@ -232,8 +239,17 @@ enum TransportEvent {
     },
     OobReady(u64, OobLink),
     OobReconnectFailed(u64, String),
+    TcpDiscoveryReady(SocketAddr),
+    ListenersFailed(String),
     Closed(u64),
     Failed(String),
+}
+
+struct ListenerDiscovery {
+    settings: N2DiscoverySettings,
+    address: Option<SocketAddr>,
+    attempted: bool,
+    advertisement: Option<TcpAdvertisement>,
 }
 
 #[derive(Resource)]
@@ -245,6 +261,7 @@ struct TransportBridge {
     parent_id: Option<u64>,
     parent_task: Option<bevy::tasks::Task<()>>,
     _listeners: Option<bevy::tasks::Task<()>>,
+    discovery: Option<ListenerDiscovery>,
     next_id: Arc<AtomicU64>,
     allow_unix_oob: bool,
 }
@@ -260,6 +277,7 @@ impl Plugin for N2TransportPlugin {
         let (event_tx, events) = async_channel::bounded(EDGE_QUEUE_CAPACITY);
         let tokens = Arc::new(DashMap::new());
         let next_id = Arc::new(AtomicU64::new(1));
+        let advertise_tcp = self.discovery.is_some();
 
         let listeners = (!self.main.is_empty() || !self.oob.is_empty()).then(|| {
             let tx = event_tx.clone();
@@ -273,11 +291,16 @@ impl Plugin for N2TransportPlugin {
                 timeouts: app.world().resource::<N2TransportTimeouts>().clone(),
             };
             IoTaskPool::get().spawn(async move {
-                if let Err(error) = run_listeners(main, oob, services).await {
-                    let _ = tx.send(TransportEvent::Failed(error.to_string())).await;
+                if let Err(error) = run_listeners(main, oob, services, advertise_tcp).await {
+                    let _ = tx
+                        .send(TransportEvent::ListenersFailed(error.to_string()))
+                        .await;
                 }
             })
         });
+        if advertise_tcp && listeners.is_none() {
+            bevy::log::warn!("NOODLES2 mDNS requires main and asset TCP listeners");
+        }
 
         app.insert_resource(TransportBridge {
             events,
@@ -287,6 +310,12 @@ impl Plugin for N2TransportPlugin {
             parent_id: None,
             parent_task: None,
             _listeners: listeners,
+            discovery: self.discovery.clone().map(|settings| ListenerDiscovery {
+                settings,
+                address: None,
+                attempted: false,
+                advertisement: None,
+            }),
             next_id,
             allow_unix_oob: self.allow_unix_oob,
         })

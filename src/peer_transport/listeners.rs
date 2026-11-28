@@ -96,6 +96,13 @@ impl Listener {
             }
         })
     }
+
+    fn tcp_address(&self) -> Option<SocketAddr> {
+        match self {
+            Self::Tcp(listener) => listener.local_addr().ok(),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -191,6 +198,7 @@ async fn run_listeners(
     main: Vec<ListenAddress>,
     oob: Vec<ListenAddress>,
     services: ListenerServices,
+    advertise_tcp: bool,
 ) -> Result<()> {
     if !main.is_empty() && oob.is_empty() {
         return Err("main listeners require at least one OOB listener".into());
@@ -213,6 +221,28 @@ async fn run_listeners(
         }
         listeners.push((Listener::bind(address).await?, Some(advertised)));
     }
+    if advertise_tcp {
+        let tcp_oob = listeners
+            .iter()
+            .filter(|(_, endpoints)| endpoints.is_none())
+            .filter_map(|(listener, _)| listener.tcp_address())
+            .collect::<Vec<_>>();
+        let address = listeners
+            .iter()
+            .filter(|(_, endpoints)| endpoints.is_some())
+            .filter_map(|(listener, _)| listener.tcp_address())
+            .find_map(|main| tcp_oob.iter().find_map(|&oob| discovery_address(main, oob)));
+        if let Some(address) = address {
+            services
+                .events
+                .send(TransportEvent::TcpDiscoveryReady(address))
+                .await?;
+        } else {
+            bevy::log::warn!(
+                "NOODLES2 mDNS requires main and asset TCP listeners reachable at the same LAN address"
+            );
+        }
+    }
     futures::future::try_join_all(
         listeners
             .into_iter()
@@ -220,6 +250,23 @@ async fn run_listeners(
     )
     .await?;
     Ok(())
+}
+
+fn discovery_address(main: SocketAddr, oob: SocketAddr) -> Option<SocketAddr> {
+    let main_ip = main.ip();
+    let oob_ip = oob.ip();
+    if main_ip.is_loopback() || oob_ip.is_loopback() || main.is_ipv4() != oob.is_ipv4() {
+        return None;
+    }
+    if oob_ip.is_unspecified() || main_ip == oob_ip {
+        Some(main)
+    } else if main_ip.is_unspecified() {
+        let mut address = oob;
+        address.set_port(main.port());
+        Some(address)
+    } else {
+        None
+    }
 }
 
 async fn accept_connections(

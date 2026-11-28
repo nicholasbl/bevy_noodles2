@@ -25,7 +25,9 @@ pub fn is_client(role: Res<N2SessionRole>) -> bool {
 }
 
 pub fn run(title: &str, instructions: &'static str, configure: fn(&mut App)) -> Result<(), String> {
-    let (role, transport) = demo_session::from_args()?;
+    let Some((role, transport)) = demo_session::from_args()? else {
+        return Ok(());
+    };
     let title = format!(
         "{title} ({})",
         if role == N2SessionRole::Bookkeeper {

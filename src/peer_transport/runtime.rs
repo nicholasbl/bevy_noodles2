@@ -5,6 +5,9 @@ fn pump_transport(world: &mut World) -> Result<()> {
             Ok(event) => event,
             Err(_) => break,
         };
+        if matches!(&event, TransportEvent::ListenersFailed(_)) {
+            world.resource_mut::<TransportBridge>().discovery = None;
+        }
         match event {
             TransportEvent::ServerEdge {
                 id,
@@ -162,13 +165,19 @@ fn pump_transport(world: &mut World) -> Result<()> {
                     edge.closing = true;
                 }
             }
-            TransportEvent::Failed(error) => {
+            TransportEvent::TcpDiscoveryReady(address) => {
+                if let Some(discovery) = &mut world.resource_mut::<TransportBridge>().discovery {
+                    discovery.address = Some(address);
+                }
+            }
+            TransportEvent::ListenersFailed(error) | TransportEvent::Failed(error) => {
                 bevy::log::warn!("NOODLES2 transport: {error}");
                 world.resource_mut::<N2TransportStatus>().last_error = Some(error);
             }
         }
     }
 
+    update_listener_discovery(world);
     let entities: Vec<Entity> = world
         .query_filtered::<Entity, bevy::ecs::query::With<TransportEdge>>()
         .iter(world)
@@ -201,6 +210,31 @@ fn pump_transport(world: &mut World) -> Result<()> {
     flush_main_outbound(world)?;
     update_transport_status(world);
     Ok(())
+}
+
+fn update_listener_discovery(world: &mut World) {
+    if world.resource::<TransportBridge>().discovery.is_none() {
+        return;
+    }
+    world.resource_scope(|world, mut bridge: bevy::prelude::Mut<TransportBridge>| {
+        let discovery = bridge.discovery.as_mut().expect("discovery is configured");
+        if world.resource::<N2SessionStatus>().phase != N2SessionPhase::Live {
+            discovery.advertisement = None;
+            discovery.attempted = false;
+            return;
+        }
+        if let Some(address) = discovery.address.filter(|_| !discovery.attempted) {
+            discovery.attempted = true;
+            let identity = world.resource::<N2PeerIdentity>();
+            match TcpAdvertisement::register(address, &discovery.settings, &identity.name) {
+                Ok(advertisement) => discovery.advertisement = Some(advertisement),
+                Err(error) => bevy::log::warn!("NOODLES2 mDNS registration failed: {error}"),
+            }
+        }
+        if let Some(advertisement) = &discovery.advertisement {
+            advertisement.log_events();
+        }
+    });
 }
 
 fn pump_edge(world: &mut World, entity: Entity) -> Result<()> {

@@ -64,16 +64,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn arguments(args: impl IntoIterator<Item = OsString>) -> io::Result<(N2ParentEndpoint, PathBuf)> {
     let mut args = args.into_iter();
     let mut address = None;
+    let mut discover = None;
     let mut output = None;
     while let Some(argument) = args.next() {
         match argument.to_str() {
-            Some("--connect") if address.is_none() => {
-                address = Some(
-                    args.next()
-                        .and_then(|value| value.into_string().ok())
-                        .filter(|value| !value.is_empty() && !value.starts_with('-'))
-                        .ok_or_else(usage)?,
-                );
+            Some(flag @ ("--connect" | "--discover"))
+                if address.is_none() && discover.is_none() =>
+            {
+                let value = args
+                    .next()
+                    .and_then(|value| value.into_string().ok())
+                    .filter(|value| !value.is_empty() && !value.starts_with('-'))
+                    .ok_or_else(usage)?;
+                if flag == "--discover" {
+                    discover = Some(value);
+                } else {
+                    address = Some(value);
+                }
             }
             Some("--output") if output.is_none() => {
                 output = Some(PathBuf::from(args.next().ok_or_else(usage)?));
@@ -82,7 +89,11 @@ fn arguments(args: impl IntoIterator<Item = OsString>) -> io::Result<(N2ParentEn
         }
     }
     let address = address.unwrap_or_else(|| format!("127.0.0.1:{N2_TCP_PORT}"));
-    let parent = if address.starts_with("ws://") {
+    let parent = if let Some(name) = discover {
+        N2ParentEndpoint::Tcp {
+            address: resolve_tcp_peer(&name, Duration::from_secs(3))?.to_string(),
+        }
+    } else if address.starts_with("ws://") {
         N2ParentEndpoint::WebSocket { url: address }
     } else if address.contains("://") {
         return Err(usage());
@@ -98,7 +109,7 @@ fn arguments(args: impl IntoIterator<Item = OsString>) -> io::Result<(N2ParentEn
 fn usage() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "usage: agent_peer [--connect HOST:PORT|ws://HOST:PORT/PATH] [--output DIRECTORY]",
+        "usage: agent_peer [--connect HOST:PORT|ws://HOST:PORT/PATH | --discover NAME] [--output DIRECTORY]",
     )
 }
 
