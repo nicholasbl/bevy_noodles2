@@ -16,6 +16,92 @@ mod tests {
     };
 
     #[test]
+    fn full_float_instance_wire_order_matches_the_spec() {
+        let packed = pack_instance(
+            BevyVec3::new(1.0, 2.0, 3.0),
+            Quat::IDENTITY,
+            BevyVec3::new(4.0, 5.0, 6.0),
+            BevyVec2::new(0.125, 0.25),
+            BevyVec2::new(0.5, 0.75),
+        );
+        let expected = [
+            1.0_f32, 2.0, 3.0, 0.0, 0.0, 0.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0, 0.125, 0.25, 0.5, 0.75,
+        ]
+        .map(f32::to_le_bytes)
+        .concat();
+        assert_eq!(encode_full_float_instances(&[packed]).unwrap(), expected);
+        let wire = InstanceComponent {
+            view: generated::BufferView {
+                length: 64,
+                ..Default::default()
+            },
+            instance_count: 1,
+            instance_type: InstanceTypeValue::FullFloat.into(),
+            ..Default::default()
+        };
+        assert_eq!(&*decode_instances(wire, &expected).unwrap(), &[packed]);
+    }
+
+    #[test]
+    fn reduced_instances_decode_quantization_and_validate_the_view() {
+        let record = [
+            0,
+            u16::MAX,
+            33,
+            0,
+            0,
+            0,
+            0,
+            16_384,
+            i16::MIN as u16,
+            0,
+            i16::MAX as u16,
+            0,
+        ]
+        .map(u16::to_le_bytes)
+        .concat();
+        let buffer = [&[99_u8][..], &record, &[88]].concat();
+        let fixed_z = 1.0 / 7.0;
+        let mut wire = InstanceComponent {
+            view: generated::BufferView {
+                offset: 1,
+                length: 25,
+                ..Default::default()
+            },
+            instance_count: 1,
+            instance_type: InstanceTypeValue::Reduced.into(),
+            quant_bb_min: Vec3 {
+                x: -4.0,
+                y: 2.0,
+                z: fixed_z,
+            },
+            quant_bb_max: Vec3 {
+                x: 8.0,
+                y: 6.0,
+                z: fixed_z,
+            },
+            quant_scale: generated::Vec2 { x: -2.0, y: 4.0 },
+        };
+        let expected = pack_instance(
+            BevyVec3::new(-4.0, 6.0, fixed_z),
+            Quat::IDENTITY,
+            BevyVec3::splat(-2.0),
+            BevyVec2::NEG_X,
+            BevyVec2::X,
+        );
+        assert_eq!(&*decode_instances(wire, &buffer).unwrap(), &[expected]);
+        assert!(decode_instances(wire, &buffer[..25]).is_err());
+        wire.view.offset = u64::MAX;
+        assert!(decode_instances(wire, &buffer).is_err());
+        wire.view.offset = 1;
+        wire.view.length = 23;
+        assert!(decode_instances(wire, &buffer).is_err());
+        wire.view.length = 24;
+        wire.quant_scale.x = 5.0;
+        assert!(decode_instances(wire, &buffer).is_err());
+    }
+
+    #[test]
     fn automatic_delivery_uses_content_specific_limits() {
         let settings = BufferDeliverySettings::default();
 
@@ -75,6 +161,58 @@ mod tests {
                 CorePlugin,
             ));
         app
+    }
+
+    #[test]
+    fn instance_views_follow_buffer_liveness() {
+        let mut app = mesh_test_app();
+        app.update();
+        let view = InstanceComponent {
+            // The Bookkeeper's first buffer ID is zero.
+            view: generated::BufferView {
+                length: 64,
+                ..Default::default()
+            },
+            instance_count: 1,
+            ..Default::default()
+        };
+        let entity = app.world_mut().spawn(ReplicatedInstances(view)).id();
+        app.update();
+        assert!(app.world().get::<InstanceList>(entity).is_none());
+
+        let expected = pack_instance(
+            BevyVec3::X,
+            Quat::IDENTITY,
+            BevyVec3::ONE,
+            BevyVec2::ZERO,
+            BevyVec2::ONE,
+        );
+        let mut buffer = N2Buffer::new(
+            encode_full_float_instances(&[expected]).unwrap(),
+            BufferClass::Geometry,
+        );
+        buffer.prepared_source = Some(PreparedBufferSource::Inline);
+        let id =
+            app.world_mut()
+                .resource_scope(|world, mut core: bevy::prelude::Mut<CoreAssets>| {
+                    core.buffers
+                        .provision(&mut world.resource_mut::<Assets<N2Buffer>>(), buffer)
+                        .unwrap()
+                });
+        assert_eq!(id.raw(), 0);
+        app.update();
+        assert_eq!(
+            &**app.world().get::<InstanceList>(entity).unwrap(),
+            &[expected]
+        );
+
+        app.world_mut()
+            .resource_mut::<CoreAssets>()
+            .buffers
+            .delete(id)
+            .unwrap();
+        app.update();
+        assert!(app.world().get::<InstanceList>(entity).is_none());
     }
 
     #[test]

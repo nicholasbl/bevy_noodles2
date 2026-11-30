@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bevy = { version = "0.20", features = ["png", "jpeg"] }
+bevy_explicit_instances = { git = "https://github.com/nicholasbl/bevy_explicit_instances.git", rev = "9505b310a9e3711c37f3bc60e71d21a4baa06f55" }
 bytemuck = "1"
 bytes = "1"
 async-channel = "2"

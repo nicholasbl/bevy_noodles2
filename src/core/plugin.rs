@@ -1,4 +1,4 @@
-/// Installs the required Core extension asset types.
+/// Installs the Core extension asset types and native Bevy projections.
 pub struct CorePlugin;
 
 impl Plugin for CorePlugin {
@@ -37,8 +37,12 @@ impl Plugin for CorePlugin {
             .register_n2_component::<N2Transform>()
             .register_n2_component::<N2ChildOf>()
             .register_n2_component::<N2MeshComponent>()
+            .register_n2_component::<ReplicatedInstances>()
             .register_n2_projection::<BevyMeshProjection>()
+            .register_n2_projection::<ReplicatedMaterialProjection>()
             .register_n2_projection::<BevyMaterialProjection>()
+            .register_n2_projection::<InstancedMaterialProjection>()
+            .register_n2_projection::<PublishedInstancesProjection>()
             .register_n2_projection::<BevyNameProjection>()
             .register_n2_projection::<BevyTransformProjection>()
             .register_n2_projection::<BevyChildOfProjection>()
@@ -50,6 +54,7 @@ impl Plugin for CorePlugin {
             .register_n2_incoming_asset::<IncomingMaterialCodec>()
             .register_n2_incoming_component::<IncomingBevyMesh>()
             .register_n2_incoming_component::<IncomingBevyMaterial>()
+            .register_n2_incoming_component::<IncomingInstances>()
             .register_n2_incoming_component::<IncomingSessionTime>()
             .register_n2_incoming_component::<IncomingProposalTarget>()
             .register_n2_incoming_component::<IncomingTransformProposal>()
@@ -61,12 +66,21 @@ impl Plugin for CorePlugin {
             .register_n2_incoming_component::<IncomingBevyVisibility>()
             .add_systems(
                 N2Sync,
-                (prepare_bevy_meshes, prepare_bevy_materials).in_set(N2SyncSet::PrepareAssets),
-            );
+                (
+                    prepare_bevy_meshes,
+                    prepare_bevy_materials,
+                    prepare_instances,
+                )
+                    .in_set(N2SyncSet::PrepareAssets),
+            )
+            .add_systems(PreUpdate, project_replicated_render_components);
         crate::rpc::install(app);
         crate::event::install(app);
         crate::parameter::install(app);
         crate::animation::install(app);
         init_render_asset_storage(app);
+        if !app.is_plugin_added::<ExplicitInstancesPlugin>() {
+            app.add_plugins(ExplicitInstancesPlugin);
+        }
     }
 }

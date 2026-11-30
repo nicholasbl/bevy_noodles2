@@ -4,7 +4,7 @@ mod support;
 
 use bevy::{color::ColorToPacked, prelude::*};
 use bevy_noodles2::prelude::*;
-use support::{app, drive_pair_until, free_address};
+use support::{app, drive_pair_until, drive_three_until, free_address};
 
 #[test]
 fn example_scene_replicates_over_tcp() {
@@ -139,5 +139,138 @@ fn example_scene_replicates_over_tcp() {
             .unwrap()
             .0,
         remote_material
+    );
+}
+
+#[test]
+fn explicit_instances_replicate_through_a_snapshot_and_buffer_updates() {
+    let address = free_address();
+    let mut root = app(
+        N2SessionRole::Bookkeeper,
+        N2TransportPlugin::default().with_tcp(address.clone(), "127.0.0.1:0"),
+    );
+    let join = || {
+        app(
+            N2SessionRole::Join {
+                parent: N2ParentEndpoint::Tcp {
+                    address: address.clone(),
+                },
+            },
+            N2TransportPlugin::default(),
+        )
+    };
+    let mut publisher = join();
+    drive_pair_until(&mut root, &mut publisher, |_, publisher| {
+        publisher.world().resource::<N2SessionStatus>().phase == N2SessionPhase::Live
+    });
+
+    let mesh = publisher
+        .world_mut()
+        .resource_mut::<Assets<Mesh>>()
+        .add(Cuboid::default());
+    let material = publisher
+        .world_mut()
+        .resource_mut::<Assets<StandardMaterial>>()
+        .add(Color::srgb(0.2, 0.6, 0.9));
+    let instance = pack_instance(
+        Vec3::X,
+        Quat::IDENTITY,
+        Vec3::ONE,
+        Vec2::splat(0.25),
+        Vec2::splat(0.5),
+    );
+    let count = 4_097;
+    let translation = Vec3::Y * 2.0;
+    let local = publisher
+        .world_mut()
+        .spawn((
+            Mesh3d(mesh),
+            InstanceMaterial3d(material),
+            InstanceList::new(vec![instance; count]),
+            Transform::from_translation(translation),
+        ))
+        .id();
+    let resolve = |app: &App, id: u64| app.world().resource::<N2Entities>().resolve(id);
+    let published_id = |publisher: &App| {
+        publisher
+            .world()
+            .resource::<N2Entities>()
+            .get_live(local)
+            .map(|id| id.to_bits())
+    };
+    drive_pair_until(&mut root, &mut publisher, |root, publisher| {
+        published_id(publisher)
+            .and_then(|id| resolve(root, id))
+            .is_some_and(|entity| root.world().get::<InstanceList>(entity).is_some())
+    });
+    let id = published_id(&publisher).unwrap();
+
+    let mut late = join();
+    drive_three_until(&mut root, &mut publisher, &mut late, |_, _, late| {
+        late.world().resource::<N2SessionStatus>().phase == N2SessionPhase::Live
+            && resolve(late, id)
+                .is_some_and(|entity| late.world().get::<InstanceList>(entity).is_some())
+    });
+    let remote = resolve(&late, id).unwrap();
+    let world = late.world();
+    let instances = world.get::<InstanceList>(remote).unwrap();
+    assert_eq!(instances.len(), count);
+    assert_eq!(instances[0], instance);
+    assert_eq!(
+        world.get::<Transform>(remote).unwrap().translation,
+        translation
+    );
+    assert!(world.get::<Mesh3d>(remote).is_some());
+    let material = world.get::<InstanceMaterial3d>(remote).unwrap().0.clone();
+    assert!(
+        world
+            .resource::<Assets<StandardMaterial>>()
+            .contains(material.id())
+    );
+    assert!(
+        world
+            .get::<MeshMaterial3d<StandardMaterial>>(remote)
+            .is_none()
+    );
+    assert!(world.resource::<N2TransportStatus>().fetched_oob_bytes >= (count * 64) as u64);
+
+    // Same-size edits update the buffer without changing the component's view.
+    let replacement = pack_instance(
+        Vec3::Z,
+        Quat::IDENTITY,
+        Vec3::splat(3.0),
+        Vec2::ZERO,
+        Vec2::ONE,
+    );
+    publisher
+        .world_mut()
+        .get_mut::<InstanceList>(local)
+        .unwrap()
+        .set(0, replacement)
+        .unwrap();
+    drive_three_until(&mut root, &mut publisher, &mut late, |_, _, late| {
+        late.world()
+            .get::<InstanceList>(remote)
+            .is_some_and(|instances| instances[0] == replacement)
+    });
+    assert_eq!(
+        late.world().get::<InstanceList>(remote).unwrap()[1],
+        instance
+    );
+
+    publisher
+        .world_mut()
+        .entity_mut(local)
+        .remove::<InstanceList>();
+    drive_three_until(&mut root, &mut publisher, &mut late, |_, _, late| {
+        late.world().get::<InstanceList>(remote).is_none()
+    });
+    assert!(late.world().get::<InstanceMaterial3d>(remote).is_none());
+    assert_eq!(
+        late.world()
+            .get::<MeshMaterial3d<StandardMaterial>>(remote)
+            .unwrap()
+            .0,
+        material
     );
 }

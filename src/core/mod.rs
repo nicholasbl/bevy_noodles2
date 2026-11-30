@@ -12,7 +12,7 @@ use bevy::{
     },
     ecs::{
         bail,
-        change_detection::DetectChangesMut,
+        change_detection::{DetectChanges, DetectChangesMut},
         error::{ContextExt, Result},
         message::MessageReader,
         query::With,
@@ -80,5 +80,6 @@ include!("render_assets.rs");
 include!("texture_publication.rs");
 include!("material_publication.rs");
 include!("publication.rs");
+include!("instances.rs");
 include!("plugin.rs");
 include!("tests.rs");

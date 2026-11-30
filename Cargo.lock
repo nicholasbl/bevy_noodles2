@@ -922,6 +922,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_explicit_instances"
+version = "0.1.0"
+source = "git+https://github.com/nicholasbl/bevy_explicit_instances.git?rev=9505b310a9e3711c37f3bc60e71d21a4baa06f55#9505b310a9e3711c37f3bc60e71d21a4baa06f55"
+dependencies = [
+ "bevy",
+ "bytemuck",
+]
+
+[[package]]
 name = "bevy_extract"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1384,6 +1393,7 @@ dependencies = [
  "async-net",
  "async-tungstenite",
  "bevy",
+ "bevy_explicit_instances",
  "bytemuck",
  "bytes",
  "dashmap",

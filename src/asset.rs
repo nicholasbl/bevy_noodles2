@@ -243,6 +243,10 @@ impl<T: N2Asset> AssetTable<T> {
         Some(entry.table_handle.clone())
     }
 
+    pub(crate) fn storage_id(&self, raw: u64) -> Option<AssetId<T>> {
+        self.entries.get(&raw).map(|entry| entry.bevy_id)
+    }
+
     /// Finds the protocol identity corresponding to a Bevy handle dependency.
     pub fn id_for(&self, handle: &Handle<T>) -> Option<N2AssetId<T>> {
         self.protocol_id_by_bevy_id

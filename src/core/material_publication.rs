@@ -20,29 +20,66 @@ impl N2ComponentProjection for BevyMaterialProjection {
     const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
 
     fn is_available(source: &BevyMaterial, world: &World) -> bool {
-        material_binding_id(source, world).is_some()
+        material_binding_id(&source.0, world).is_some()
     }
 
     fn encode(source: &BevyMaterial, world: &World, output: &mut Vec<u8>) -> Result<()> {
-        let id =
-            material_binding_id(source, world).context("encoding an unprepared Bevy material")?;
+        let id = material_binding_id(&source.0, world)
+            .context("encoding an unprepared Bevy material")?;
         encode_material_binding(id, output)
     }
 }
 
-fn material_binding_id(source: &BevyMaterial, world: &World) -> Option<u64> {
+struct InstancedMaterialProjection;
+
+impl N2ComponentProjection for InstancedMaterialProjection {
+    type Source = InstanceMaterial3d;
+    const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
+
+    fn is_available(source: &Self::Source, world: &World) -> bool {
+        material_binding_id(&source.0, world).is_some()
+    }
+
+    fn encode(source: &Self::Source, world: &World, output: &mut Vec<u8>) -> Result<()> {
+        let id = material_binding_id(&source.0, world)
+            .context("encoding an unprepared instance material")?;
+        encode_material_binding(id, output)
+    }
+}
+
+#[derive(Component)]
+struct ReplicatedMaterial(Handle<StandardMaterial>);
+
+struct ReplicatedMaterialProjection;
+
+impl N2ComponentProjection for ReplicatedMaterialProjection {
+    type Source = ReplicatedMaterial;
+    const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
+
+    fn is_available(source: &Self::Source, world: &World) -> bool {
+        material_binding_id(&source.0, world).is_some()
+    }
+
+    fn encode(source: &Self::Source, world: &World, output: &mut Vec<u8>) -> Result<()> {
+        let id = material_binding_id(&source.0, world)
+            .context("encoding an unavailable replicated material")?;
+        encode_material_binding(id, output)
+    }
+}
+
+fn material_binding_id(source: &Handle<StandardMaterial>, world: &World) -> Option<u64> {
     world
         .resource::<BevyMaterialPublicationCache>()
         .entries
-        .get(&source.0.id())
+        .get(&source.id())
         .map(|entry| entry.material.raw())
-        .or_else(|| replicated_asset_id(world, PBR_MATERIAL_ASSET_TYPE, &source.0))
+        .or_else(|| replicated_asset_id(world, PBR_MATERIAL_ASSET_TYPE, source))
 }
 
 struct IncomingBevyMaterial;
 
 impl N2IncomingComponent for IncomingBevyMaterial {
-    type Component = BevyMaterial;
+    type Component = ReplicatedMaterial;
     const TYPE: ComponentTypeKey = MATERIAL_COMPONENT;
 
     fn decode(
@@ -53,11 +90,14 @@ impl N2IncomingComponent for IncomingBevyMaterial {
         let handle = context
             .asset(PBR_MATERIAL_ASSET_TYPE, value.asset.id.id)
             .context("material binding references an unavailable PBR asset")?;
-        Ok(MeshMaterial3d(handle))
+        Ok(ReplicatedMaterial(handle))
     }
 
-    fn mirror(source: &BevyMaterial, context: &IncomingMirrorContext<'_>) -> Result<BevyMaterial> {
-        Ok(MeshMaterial3d(
+    fn mirror(
+        source: &Self::Component,
+        context: &IncomingMirrorContext<'_>,
+    ) -> Result<Self::Component> {
+        Ok(ReplicatedMaterial(
             context
                 .asset(&source.0)
                 .context("mirroring an unavailable PBR asset")?,
@@ -65,7 +105,7 @@ impl N2IncomingComponent for IncomingBevyMaterial {
     }
 
     fn encode_upstream(
-        source: &BevyMaterial,
+        source: &Self::Component,
         context: &UpstreamEncodeContext<'_>,
         output: &mut Vec<u8>,
     ) -> Result<()> {
@@ -97,7 +137,14 @@ fn prepare_bevy_materials(
     source_materials: Res<Assets<StandardMaterial>>,
     session: Res<N2SessionStatus>,
     replicated: Res<N2ReplicatedAssets>,
-    mut users: Query<(Entity, &mut BevyMaterial)>,
+    mut users: Query<
+        (
+            Entity,
+            Option<&mut BevyMaterial>,
+            Option<&mut InstanceMaterial3d>,
+        ),
+        Or<(With<BevyMaterial>, With<InstanceMaterial3d>)>,
+    >,
     excluded: Query<(), With<NoN2Publish>>,
     parents: Query<&ChildOf>,
     mut cache: ResMut<BevyMaterialPublicationCache>,
@@ -111,11 +158,16 @@ fn prepare_bevy_materials(
     }
     textures.begin_frame();
     let mut handles = HashMap::<AssetId<StandardMaterial>, bool>::default();
-    for (entity, mut binding) in &mut users {
+    for (entity, ordinary, instanced) in &mut users {
         if bevy_entity_is_excluded(entity, &excluded, &parents) {
             continue;
         }
-        let id = binding.0.id();
+        let mut binding = if let Some(ordinary) = ordinary {
+            ordinary.map_unchanged(|material| &mut material.0)
+        } else {
+            instanced.unwrap().map_unchanged(|material| &mut material.0)
+        };
+        let id = binding.id();
         if replicated
             .id_for_handle(PBR_MATERIAL_ASSET_TYPE, id.untyped())
             .is_some()

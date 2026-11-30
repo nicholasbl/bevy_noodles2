@@ -431,6 +431,14 @@ pub(crate) struct N2ReplicatedAssets {
 }
 
 impl N2ReplicatedAssets {
+    pub(crate) fn storage_id<T: Asset>(
+        &self,
+        key: AssetTypeKey,
+        raw: u64,
+    ) -> Option<bevy::asset::AssetId<T>> {
+        self.assets.get(&(key, raw))?.handle.id().try_typed().ok()
+    }
+
     pub(crate) fn id_for_handle(&self, key: AssetTypeKey, handle: UntypedAssetId) -> Option<u64> {
         self.ids_by_handle.get(&(key, handle)).copied()
     }

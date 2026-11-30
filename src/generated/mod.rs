@@ -8662,20 +8662,20 @@ impl JawWrite for InstanceComponent {
 pub struct FullFloatInstance {
     pub position: Vec4,
     pub rotation: UnitQuaternion,
-    pub texture: Vec4,
     pub scale: Vec4,
+    pub texture: Vec4,
 }
 impl std::fmt::Debug for FullFloatInstance {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let position = unsafe { (&raw const self.position).read_unaligned() };
         let rotation = unsafe { (&raw const self.rotation).read_unaligned() };
-        let texture = unsafe { (&raw const self.texture).read_unaligned() };
         let scale = unsafe { (&raw const self.scale).read_unaligned() };
+        let texture = unsafe { (&raw const self.texture).read_unaligned() };
         f.debug_struct("FullFloatInstance")
             .field("position", &position)
             .field("rotation", &rotation)
-            .field("texture", &texture)
             .field("scale", &scale)
+            .field("texture", &texture)
             .finish()
     }
 }
@@ -8688,8 +8688,8 @@ impl PartialEq for FullFloatInstance {
     fn eq(&self, other: &Self) -> bool {
         return { self.position } == { other.position }
             && { self.rotation } == { other.rotation }
-            && { self.texture } == { other.texture }
-            && { self.scale } == { other.scale };
+            && { self.scale } == { other.scale }
+            && { self.texture } == { other.texture };
     }
 }
 impl Copy for FullFloatInstance {}

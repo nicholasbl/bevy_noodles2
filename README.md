@@ -96,6 +96,38 @@ cargo run --example gltf_client -- tests/fixtures/hierarchy.gltf
 
 Models keep their authored coordinates. Scroll to zoom out or pan in the client to bring the fixture’s triangle into view. Keep any external buffers and textures at the paths referenced by the glTF file. The examples replicate static triangle meshes with solid colors or sRGB RGBA8 base-color textures.
 
+## Explicit instancing
+
+`N2Plugin` installs the explicit instance renderer. Spawn a batch with a
+shared mesh and material, and use `pack_instance` to give each instance a
+local transform and UV offset and scale.
+
+```rust
+use bevy::prelude::*;
+use bevy_noodles2::prelude::{InstanceList, InstanceMaterial3d, pack_instance};
+
+fn spawn_batch(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let instances = [-1.0, 1.0]
+        .map(|x| pack_instance(Vec3::X * x, Quat::IDENTITY, Vec3::ONE, Vec2::ZERO, Vec2::ONE));
+    commands.spawn((
+        Mesh3d(meshes.add(Cuboid::default())),
+        InstanceMaterial3d(materials.add(Color::srgb(0.2, 0.6, 0.9))),
+        InstanceList::new(instances.to_vec()),
+        Transform::default(),
+    ));
+}
+```
+
+The entity transform places the whole batch. List edits replicate through the
+Core buffer system, which transfers large lists out of band when available.
+The crate publishes the spec's `FullFloat` layout and receives both
+`FullFloat` and quantized `Reduced` lists. Use opaque or alpha-masked materials
+with the forward renderer.
+
 ## Interactive examples
 
 Start an example in one terminal with `cargo run --example NAME`. In a second terminal, join with `cargo run --example NAME -- --join`. Replace `NAME` in both commands with the same example from the table. To run on separate machines, append `-- --bind-host 0.0.0.0` to the host command and `--connect-host HOST` after `--join` on the client.
