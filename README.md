@@ -128,6 +128,27 @@ The crate publishes the spec's `FullFloat` layout and receives both
 `FullFloat` and quantized `Reduced` lists. Use opaque or alpha-masked materials
 with the forward renderer.
 
+## Native Wasm guests
+
+Start with the [standalone Rust guest template](wasm-guest/README.md) to build
+a `.wasm` module and try it with the Bevy host.
+
+Core Code assets and instance declarations replicate through `N2Plugin`.
+Publish the module bytes through `N2BufferPublisher`, provision an
+`N2CodeAsset` in `CoreAssets::code`, and attach an `N2CodeInstance` with
+named bindings and exact event subscriptions to a shared entity.
+
+Native execution is enabled by default. Set `N2CodeSettings::enabled` to
+`false` to stop local instances while continuing to replicate Code. Build with
+`--no-default-features` for a relay without Wasmtime. A failed declaration
+stays sealed on that peer for the rest of the session.
+
+The first native milestone supports ready buffers, peer-local toggle values,
+local guest entities and inline buffers, and guest name, checkpoint, and
+visibility-override components. Deferred buffer callbacks are a later
+milestone. Run `cargo test --test code_session` to exercise the toggle,
+late-join snapshots, and trap cleanup across three local peers.
+
 ## Interactive examples
 
 Start an example in one terminal with `cargo run --example NAME`. In a second terminal, join with `cargo run --example NAME -- --join`. Replace `NAME` in both commands with the same example from the table. To run on separate machines, append `-- --bind-host 0.0.0.0` to the host command and `--connect-host HOST` after `--join` on the client.

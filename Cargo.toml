@@ -3,6 +3,10 @@ name = "bevy_noodles2"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["wasm"]
+wasm = ["dep:wasmtime"]
+
 [dependencies]
 bevy = { version = "0.20", features = ["png", "jpeg"] }
 bevy_explicit_instances = { git = "https://github.com/nicholasbl/bevy_explicit_instances.git", rev = "9505b310a9e3711c37f3bc60e71d21a4baa06f55" }
@@ -21,9 +25,11 @@ uuid = { version = "1", features = ["v4", "v7"] }
 dashmap = "6"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
+wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std"], optional = true }
 
 [dev-dependencies]
 bevy = { version = "0.20", features = ["pan_orbit_camera"] }
+wat = "1"
 
 [workspace]
 members = ["agent", "agent-mcp"]

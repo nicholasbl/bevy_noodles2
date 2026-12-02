@@ -49,6 +49,7 @@ impl AssetTypeKey {
 /// Implemented by each protocol-level Bevy asset type.
 pub trait N2Asset: Asset {
     const TYPE: AssetTypeKey;
+    const IMMUTABLE: bool = false;
 
     fn encode(&self, world: &World, output: &mut Vec<u8>) -> Result<()>;
 }
@@ -194,6 +195,9 @@ impl<T: N2Asset> AssetTable<T> {
     ///
     /// The protocol identity and Bevy handle remain stable across replacement.
     pub fn replace(&mut self, assets: &mut Assets<T>, id: N2AssetId<T>, value: T) -> Result<()> {
+        if T::IMMUTABLE {
+            return Err("immutable assets require a new ID".into());
+        }
         let entry = self
             .entries
             .get_mut(&id.raw)

@@ -224,6 +224,10 @@ pub const CORE_ASSET_ANIM_SAMPL: u16 = 6;
 
 pub const CORE_ASSET_PBRMAT_FEATURES: u16 = 7;
 
+pub const CORE_ASSET_SVG: u16 = 8;
+
+pub const CORE_ASSET_CODE: u16 = 9;
+
 pub const CORE_COMP_GLOBAL: u16 = 0;
 
 pub const CORE_COMP_RPC_ENDPOINT: u16 = 1;
@@ -329,6 +333,22 @@ pub const CORE_COMP_TRANSFORM_PROPOSAL: u16 = 50;
 pub const CORE_COMP_PARAMETER_VALUE_PROPOSAL: u16 = 51;
 
 pub const CORE_COMP_SELECTION_PROPOSAL: u16 = 52;
+
+pub const CORE_COMP_CANVAS: u16 = 53;
+
+pub const CORE_COMP_CANVAS_IMAGE_BINDINGS: u16 = 54;
+
+pub const CORE_COMP_CANVAS_HIT_BOUNDS: u16 = 55;
+
+pub const CORE_COMP_PREFERRED_CANVAS: u16 = 56;
+
+pub const CORE_COMP_CANVAS_WORLD_PLACEMENT: u16 = 57;
+
+pub const CORE_COMP_ANY_STATE: u16 = 58;
+
+pub const CORE_COMP_VISIBILITY_OVERRIDE: u16 = 59;
+
+pub const CORE_COMP_CODE_INSTANCE: u16 = 60;
 
 pub const EXTENSION_AUDIO: u16 = 1;
 
@@ -1715,6 +1735,8 @@ impl JawWrite for NodeID {
         writer.write_all(bytemuck::bytes_of(self))
     }
 }
+pub const LOCAL_ALLOCATOR: u32 = 4294967295;
+
 #[repr(C, packed(1))]
 pub struct EntityID {
     pub id: u64,
@@ -4153,6 +4175,51 @@ impl JawRead for AnimSamplerAsset {
     }
 }
 impl JawWrite for AnimSamplerAsset {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+pub const CODE_ABI_VERSION: u16 = 1;
+
+#[repr(C, packed(1))]
+pub struct CodeAssetID {
+    pub id: AssetID,
+}
+impl std::fmt::Debug for CodeAssetID {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let id = unsafe { (&raw const self.id).read_unaligned() };
+        f.debug_struct("CodeAssetID").field("id", &id).finish()
+    }
+}
+impl Clone for CodeAssetID {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for CodeAssetID {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.id } == { other.id };
+    }
+}
+impl Copy for CodeAssetID {}
+unsafe impl bytemuck::Zeroable for CodeAssetID {}
+unsafe impl bytemuck::Pod for CodeAssetID {}
+impl Default for CodeAssetID {
+    fn default() -> Self {
+        <CodeAssetID as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for CodeAssetID {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <CodeAssetID as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for CodeAssetID {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
@@ -7882,6 +7949,549 @@ impl<'a> JawWrite for PBRMaterialAssetView<'a> {
         Ok(())
     }
 }
+#[repr(C, packed(1))]
+pub struct SVGAssetID {
+    pub id: AssetID,
+}
+impl std::fmt::Debug for SVGAssetID {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let id = unsafe { (&raw const self.id).read_unaligned() };
+        f.debug_struct("SVGAssetID").field("id", &id).finish()
+    }
+}
+impl Clone for SVGAssetID {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for SVGAssetID {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.id } == { other.id };
+    }
+}
+impl Copy for SVGAssetID {}
+unsafe impl bytemuck::Zeroable for SVGAssetID {}
+unsafe impl bytemuck::Pod for SVGAssetID {}
+impl Default for SVGAssetID {
+    fn default() -> Self {
+        <SVGAssetID as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for SVGAssetID {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <SVGAssetID as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for SVGAssetID {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct SVGAsset {
+    pub view: BufferView,
+}
+impl std::fmt::Debug for SVGAsset {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let view = unsafe { (&raw const self.view).read_unaligned() };
+        f.debug_struct("SVGAsset").field("view", &view).finish()
+    }
+}
+impl Clone for SVGAsset {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for SVGAsset {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.view } == { other.view };
+    }
+}
+impl Copy for SVGAsset {}
+unsafe impl bytemuck::Zeroable for SVGAsset {}
+unsafe impl bytemuck::Pod for SVGAsset {}
+impl Default for SVGAsset {
+    fn default() -> Self {
+        <SVGAsset as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for SVGAsset {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <SVGAsset as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for SVGAsset {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct InlineCanvasSVG(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct InlineCanvasSVGView<'a>(pub &'a [u8]);
+
+impl JawRead for InlineCanvasSVG {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl InlineCanvasSVG {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for InlineCanvasSVG {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for InlineCanvasSVGView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CanvasComponentDiscriminant {
+    Inline = 0,
+    Asset = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum CanvasComponent {
+    Inline(InlineCanvasSVG),
+    Asset(SVGAssetID),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CanvasComponentView<'a> {
+    Inline(&'a InlineCanvasSVGView<'a>),
+    Asset(&'a SVGAssetID),
+}
+
+impl JawRead for CanvasComponentDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(CanvasComponentDiscriminant::Inline),
+            1 => Ok(CanvasComponentDiscriminant::Asset),
+            _ => Err(invalid_data(format!(
+                "unknown tag for CanvasComponentDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for CanvasComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => {
+                let payload = InlineCanvasSVG::jaw_read(reader)?;
+                Ok(CanvasComponent::Inline(payload))
+            }
+            1 => {
+                let payload = SVGAssetID::jaw_read(reader)?;
+                Ok(CanvasComponent::Asset(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for CanvasComponent: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for CanvasComponentDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CanvasComponentDiscriminant::Inline => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            CanvasComponentDiscriminant::Asset => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for CanvasComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CanvasComponent::Inline(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CanvasComponent::Asset(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for CanvasComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CanvasComponentView::Inline(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CanvasComponentView::Asset(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasImageName(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct CanvasImageNameView<'a>(pub &'a [u8]);
+
+impl JawRead for CanvasImageName {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u8::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl CanvasImageName {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u8, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CanvasImageName {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CanvasImageNameView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasImageBinding {
+    pub name: CanvasImageName,
+    pub image: ImageAssetID,
+}
+#[derive(Debug, PartialEq)]
+pub struct CanvasImageBindingView<'a> {
+    pub name: CanvasImageNameView<'a>,
+    pub image: ImageAssetID,
+}
+
+impl JawRead for CanvasImageBinding {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let name = CanvasImageName::jaw_read(reader)?;
+        let image = ImageAssetID::jaw_read(reader)?;
+        Ok(CanvasImageBinding { name, image })
+    }
+}
+impl JawWrite for CanvasImageBinding {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.name.jaw_write(writer)?;
+        self.image.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CanvasImageBindingView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.name.jaw_write(writer)?;
+        self.image.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasImageBindingsComponent(pub Vec<CanvasImageBinding>);
+
+#[derive(Debug, PartialEq)]
+pub struct CanvasImageBindingsComponentView<'a>(pub &'a [CanvasImageBindingView<'a>]);
+
+impl JawRead for CanvasImageBindingsComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(CanvasImageBinding::jaw_read(reader)?);
+        }
+        Ok(Self(out))
+    }
+}
+impl CanvasImageBindingsComponent {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CanvasImageBindingsComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in &self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CanvasImageBindingsComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+#[repr(C, packed(1))]
+pub struct CanvasHitBoundsComponent {
+    pub min: Vec2,
+    pub max: Vec2,
+}
+impl std::fmt::Debug for CanvasHitBoundsComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let min = unsafe { (&raw const self.min).read_unaligned() };
+        let max = unsafe { (&raw const self.max).read_unaligned() };
+        f.debug_struct("CanvasHitBoundsComponent")
+            .field("min", &min)
+            .field("max", &max)
+            .finish()
+    }
+}
+impl Clone for CanvasHitBoundsComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for CanvasHitBoundsComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.min } == { other.min } && { self.max } == { other.max };
+    }
+}
+impl Copy for CanvasHitBoundsComponent {}
+unsafe impl bytemuck::Zeroable for CanvasHitBoundsComponent {}
+unsafe impl bytemuck::Pod for CanvasHitBoundsComponent {}
+impl Default for CanvasHitBoundsComponent {
+    fn default() -> Self {
+        <CanvasHitBoundsComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for CanvasHitBoundsComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <CanvasHitBoundsComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for CanvasHitBoundsComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct PreferredCanvasComponent {
+    pub canvas: EntityID,
+}
+impl std::fmt::Debug for PreferredCanvasComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let canvas = unsafe { (&raw const self.canvas).read_unaligned() };
+        f.debug_struct("PreferredCanvasComponent")
+            .field("canvas", &canvas)
+            .finish()
+    }
+}
+impl Clone for PreferredCanvasComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for PreferredCanvasComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.canvas } == { other.canvas };
+    }
+}
+impl Copy for PreferredCanvasComponent {}
+unsafe impl bytemuck::Zeroable for PreferredCanvasComponent {}
+unsafe impl bytemuck::Pod for PreferredCanvasComponent {}
+impl Default for PreferredCanvasComponent {
+    fn default() -> Self {
+        <PreferredCanvasComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for PreferredCanvasComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <PreferredCanvasComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for PreferredCanvasComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct CanvasWorldPlacementComponent {
+    pub world_units_per_canvas_unit: f32,
+}
+impl std::fmt::Debug for CanvasWorldPlacementComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let world_units_per_canvas_unit =
+            unsafe { (&raw const self.world_units_per_canvas_unit).read_unaligned() };
+        f.debug_struct("CanvasWorldPlacementComponent")
+            .field("world_units_per_canvas_unit", &world_units_per_canvas_unit)
+            .finish()
+    }
+}
+impl Clone for CanvasWorldPlacementComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for CanvasWorldPlacementComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.world_units_per_canvas_unit } == { other.world_units_per_canvas_unit };
+    }
+}
+impl Copy for CanvasWorldPlacementComponent {}
+unsafe impl bytemuck::Zeroable for CanvasWorldPlacementComponent {}
+unsafe impl bytemuck::Pod for CanvasWorldPlacementComponent {}
+impl Default for CanvasWorldPlacementComponent {
+    fn default() -> Self {
+        <CanvasWorldPlacementComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for CanvasWorldPlacementComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <CanvasWorldPlacementComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for CanvasWorldPlacementComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
 #[repr(transparent)]
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct AnimLoopMode(u8);
@@ -8152,6 +8762,99 @@ impl<'a> JawWrite for MorphWeightsComponentView<'a> {
         Ok(())
     }
 }
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnyStateSchema(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct AnyStateSchemaView<'a>(pub &'a [u8]);
+
+impl JawRead for AnyStateSchema {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl AnyStateSchema {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for AnyStateSchema {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for AnyStateSchemaView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnyStateComponent {
+    pub schema: AnyStateSchema,
+    pub state: AnyMap,
+}
+#[derive(Debug, PartialEq)]
+pub struct AnyStateComponentView<'a> {
+    pub schema: AnyStateSchemaView<'a>,
+    pub state: AnyMapView<'a>,
+}
+
+impl JawRead for AnyStateComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let schema = AnyStateSchema::jaw_read(reader)?;
+        let state = AnyMap::jaw_read(reader)?;
+        Ok(AnyStateComponent { schema, state })
+    }
+}
+impl JawWrite for AnyStateComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.schema.jaw_write(writer)?;
+        self.state.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for AnyStateComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.schema.jaw_write(writer)?;
+        self.state.jaw_write(writer)?;
+        Ok(())
+    }
+}
 #[repr(transparent)]
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct BillboardMode(u8);
@@ -8247,6 +8950,368 @@ impl JawWrite for BillboardComponent {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeBindingName(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct CodeBindingNameView<'a>(pub &'a [u8]);
+
+impl JawRead for CodeBindingName {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u8::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl CodeBindingName {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u8, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CodeBindingName {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeBindingNameView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeBindingTargetDiscriminant {
+    Entity = 0,
+    Asset = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum CodeBindingTarget {
+    Entity(EntityID),
+    Asset(AnAsset),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CodeBindingTargetView<'a> {
+    Entity(&'a EntityID),
+    Asset(&'a AnAsset),
+}
+
+impl JawRead for CodeBindingTargetDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(CodeBindingTargetDiscriminant::Entity),
+            1 => Ok(CodeBindingTargetDiscriminant::Asset),
+            _ => Err(invalid_data(format!(
+                "unknown tag for CodeBindingTargetDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for CodeBindingTarget {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => {
+                let payload = EntityID::jaw_read(reader)?;
+                Ok(CodeBindingTarget::Entity(payload))
+            }
+            1 => {
+                let payload = AnAsset::jaw_read(reader)?;
+                Ok(CodeBindingTarget::Asset(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for CodeBindingTarget: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for CodeBindingTargetDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeBindingTargetDiscriminant::Entity => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            CodeBindingTargetDiscriminant::Asset => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for CodeBindingTarget {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeBindingTarget::Entity(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeBindingTarget::Asset(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for CodeBindingTargetView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeBindingTargetView::Entity(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeBindingTargetView::Asset(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeBinding {
+    pub name: CodeBindingName,
+    pub target: CodeBindingTarget,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeBindingView<'a> {
+    pub name: CodeBindingNameView<'a>,
+    pub target: CodeBindingTarget,
+}
+
+impl JawRead for CodeBinding {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let name = CodeBindingName::jaw_read(reader)?;
+        let target = CodeBindingTarget::jaw_read(reader)?;
+        Ok(CodeBinding { name, target })
+    }
+}
+impl JawWrite for CodeBinding {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.name.jaw_write(writer)?;
+        self.target.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeBindingView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.name.jaw_write(writer)?;
+        self.target.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeBindingList(pub Vec<CodeBinding>);
+
+#[derive(Debug, PartialEq)]
+pub struct CodeBindingListView<'a>(pub &'a [CodeBindingView<'a>]);
+
+impl JawRead for CodeBindingList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(CodeBinding::jaw_read(reader)?);
+        }
+        Ok(Self(out))
+    }
+}
+impl CodeBindingList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CodeBindingList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in &self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeBindingListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeSubscriptionList(pub Vec<EventTypeID>);
+
+#[derive(Debug, PartialEq)]
+pub struct CodeSubscriptionListView<'a>(pub &'a [EventTypeID]);
+
+impl JawRead for CodeSubscriptionList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u16::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(bytemuck::cast_slice_mut(&mut out))?;
+        Ok(Self(out))
+    }
+}
+impl CodeSubscriptionList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u16, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CodeSubscriptionList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeSubscriptionListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 65535usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u16 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeInstanceComponent {
+    pub code: CodeAssetID,
+    pub bindings: CodeBindingList,
+    pub subscriptions: CodeSubscriptionList,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeInstanceComponentView<'a> {
+    pub code: CodeAssetID,
+    pub bindings: CodeBindingListView<'a>,
+    pub subscriptions: CodeSubscriptionListView<'a>,
+}
+
+impl JawRead for CodeInstanceComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let code = CodeAssetID::jaw_read(reader)?;
+        let bindings = CodeBindingList::jaw_read(reader)?;
+        let subscriptions = CodeSubscriptionList::jaw_read(reader)?;
+        Ok(CodeInstanceComponent {
+            code,
+            bindings,
+            subscriptions,
+        })
+    }
+}
+impl JawWrite for CodeInstanceComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.code.jaw_write(writer)?;
+        self.bindings.jaw_write(writer)?;
+        self.subscriptions.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeInstanceComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.code.jaw_write(writer)?;
+        self.bindings.jaw_write(writer)?;
+        self.subscriptions.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[repr(C, packed(1))]
@@ -10716,38 +11781,55 @@ impl JawWrite for RangeKind {
         Ok(())
     }
 }
-#[derive(Debug, Clone, PartialEq)]
-pub struct ParameterComponent {
-    pub disabled: bool,
-    pub label: ParamLabelString,
-}
-#[derive(Debug, PartialEq)]
-pub struct ParameterComponentView<'a> {
-    pub disabled: bool,
-    pub label: ParamLabelStringView<'a>,
+#[repr(transparent)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ParameterValueScope(u8);
+unsafe impl bytemuck::Zeroable for ParameterValueScope {}
+unsafe impl bytemuck::Pod for ParameterValueScope {}
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParameterValueScopeValue {
+    Replicated = 0,
+    PeerLocal = 1,
 }
 
-impl JawRead for ParameterComponent {
+impl ParameterValueScope {
+    pub const Replicated: Self = Self(0);
+    pub const PeerLocal: Self = Self(1);
+    pub const fn from_raw(raw: u8) -> Self {
+        Self(raw)
+    }
+    pub const fn raw(self) -> u8 {
+        self.0
+    }
+    pub fn value(self) -> std::io::Result<ParameterValueScopeValue> {
+        match self.0 {
+            0 => Ok(ParameterValueScopeValue::Replicated),
+            1 => Ok(ParameterValueScopeValue::PeerLocal),
+            raw => Err(invalid_data(format!(
+                "invalid value for ParameterValueScope: {raw}"
+            ))),
+        }
+    }
+}
+
+impl From<ParameterValueScopeValue> for ParameterValueScope {
+    fn from(value: ParameterValueScopeValue) -> Self {
+        Self(value as u8)
+    }
+}
+
+impl JawRead for ParameterValueScope {
     #[inline]
     fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let disabled = bool::jaw_read(reader)?;
-        let label = ParamLabelString::jaw_read(reader)?;
-        Ok(ParameterComponent { disabled, label })
+        Ok(Self(u8::jaw_read(reader)?))
     }
 }
-impl JawWrite for ParameterComponent {
+impl JawWrite for ParameterValueScope {
     #[inline]
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.disabled.jaw_write(writer)?;
-        self.label.jaw_write(writer)?;
-        Ok(())
-    }
-}
-impl<'a> JawWrite for ParameterComponentView<'a> {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.disabled.jaw_write(writer)?;
-        self.label.jaw_write(writer)?;
+        self.0.jaw_write(writer)?;
         Ok(())
     }
 }
@@ -12660,62 +13742,6 @@ impl<'a> JawWrite for EventArgumentHintView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
-pub struct EventDefinition {
-    pub definition_identifier: u16,
-    pub name: EventName,
-    pub description: DescriptionText,
-    pub semantic_tags: SemanticTagList,
-    pub arguments: EventArgumentHintList,
-}
-#[derive(Debug, PartialEq)]
-pub struct EventDefinitionView<'a> {
-    pub definition_identifier: u16,
-    pub name: EventNameView<'a>,
-    pub description: DescriptionTextView<'a>,
-    pub semantic_tags: SemanticTagListView<'a>,
-    pub arguments: EventArgumentHintListView<'a>,
-}
-
-impl JawRead for EventDefinition {
-    #[inline]
-    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let definition_identifier = u16::jaw_read(reader)?;
-        let name = EventName::jaw_read(reader)?;
-        let description = DescriptionText::jaw_read(reader)?;
-        let semantic_tags = SemanticTagList::jaw_read(reader)?;
-        let arguments = EventArgumentHintList::jaw_read(reader)?;
-        Ok(EventDefinition {
-            definition_identifier,
-            name,
-            description,
-            semantic_tags,
-            arguments,
-        })
-    }
-}
-impl JawWrite for EventDefinition {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.definition_identifier.jaw_write(writer)?;
-        self.name.jaw_write(writer)?;
-        self.description.jaw_write(writer)?;
-        self.semantic_tags.jaw_write(writer)?;
-        self.arguments.jaw_write(writer)?;
-        Ok(())
-    }
-}
-impl<'a> JawWrite for EventDefinitionView<'a> {
-    #[inline]
-    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
-        self.definition_identifier.jaw_write(writer)?;
-        self.name.jaw_write(writer)?;
-        self.description.jaw_write(writer)?;
-        self.semantic_tags.jaw_write(writer)?;
-        self.arguments.jaw_write(writer)?;
-        Ok(())
-    }
-}
-#[derive(Debug, Clone, PartialEq)]
 pub struct RPCArgumentHint {
     pub name: RPCName,
     pub description: DescriptionText,
@@ -14120,6 +15146,246 @@ impl JawWrite for VisibilityComponent {
     }
 }
 #[repr(C, packed(1))]
+pub struct VisibilityOverrideComponent {
+    pub target: EntityID,
+}
+impl std::fmt::Debug for VisibilityOverrideComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let target = unsafe { (&raw const self.target).read_unaligned() };
+        f.debug_struct("VisibilityOverrideComponent")
+            .field("target", &target)
+            .finish()
+    }
+}
+impl Clone for VisibilityOverrideComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for VisibilityOverrideComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.target } == { other.target };
+    }
+}
+impl Copy for VisibilityOverrideComponent {}
+unsafe impl bytemuck::Zeroable for VisibilityOverrideComponent {}
+unsafe impl bytemuck::Pod for VisibilityOverrideComponent {}
+impl Default for VisibilityOverrideComponent {
+    fn default() -> Self {
+        <VisibilityOverrideComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for VisibilityOverrideComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <VisibilityOverrideComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for VisibilityOverrideComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeInitInput {
+    pub instance: EntityID,
+    pub bindings: CodeBindingList,
+    pub subscriptions: CodeSubscriptionList,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeInitInputView<'a> {
+    pub instance: EntityID,
+    pub bindings: CodeBindingListView<'a>,
+    pub subscriptions: CodeSubscriptionListView<'a>,
+}
+
+impl JawRead for CodeInitInput {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let instance = EntityID::jaw_read(reader)?;
+        let bindings = CodeBindingList::jaw_read(reader)?;
+        let subscriptions = CodeSubscriptionList::jaw_read(reader)?;
+        Ok(CodeInitInput {
+            instance,
+            bindings,
+            subscriptions,
+        })
+    }
+}
+impl JawWrite for CodeInitInput {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.instance.jaw_write(writer)?;
+        self.bindings.jaw_write(writer)?;
+        self.subscriptions.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeInitInputView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.instance.jaw_write(writer)?;
+        self.bindings.jaw_write(writer)?;
+        self.subscriptions.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[repr(transparent)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct CodeBufferStatus(u8);
+unsafe impl bytemuck::Zeroable for CodeBufferStatus {}
+unsafe impl bytemuck::Pod for CodeBufferStatus {}
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeBufferStatusValue {
+    Ready = 0,
+    Unavailable = 1,
+}
+
+impl CodeBufferStatus {
+    pub const Ready: Self = Self(0);
+    pub const Unavailable: Self = Self(1);
+    pub const fn from_raw(raw: u8) -> Self {
+        Self(raw)
+    }
+    pub const fn raw(self) -> u8 {
+        self.0
+    }
+    pub fn value(self) -> std::io::Result<CodeBufferStatusValue> {
+        match self.0 {
+            0 => Ok(CodeBufferStatusValue::Ready),
+            1 => Ok(CodeBufferStatusValue::Unavailable),
+            raw => Err(invalid_data(format!(
+                "invalid value for CodeBufferStatus: {raw}"
+            ))),
+        }
+    }
+}
+
+impl From<CodeBufferStatusValue> for CodeBufferStatus {
+    fn from(value: CodeBufferStatusValue) -> Self {
+        Self(value as u8)
+    }
+}
+
+impl JawRead for CodeBufferStatus {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self(u8::jaw_read(reader)?))
+    }
+}
+impl JawWrite for CodeBufferStatus {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.0.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeBufferInput {
+    pub buffer: BufferAssetID,
+    pub status: CodeBufferStatus,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeBufferInputView {
+    pub buffer: BufferAssetID,
+    pub status: CodeBufferStatus,
+}
+
+impl JawRead for CodeBufferInput {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let buffer = BufferAssetID::jaw_read(reader)?;
+        let status = CodeBufferStatus::jaw_read(reader)?;
+        Ok(CodeBufferInput { buffer, status })
+    }
+}
+impl JawWrite for CodeBufferInput {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.buffer.jaw_write(writer)?;
+        self.status.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl JawWrite for CodeBufferInputView {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.buffer.jaw_write(writer)?;
+        self.status.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeCommandList(pub Vec<CodeCommand>);
+
+#[derive(Debug, PartialEq)]
+pub struct CodeCommandListView<'a>(pub &'a [CodeCommandView<'a>]);
+
+impl JawRead for CodeCommandList {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u32::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(CodeCommand::jaw_read(reader)?);
+        }
+        Ok(Self(out))
+    }
+}
+impl CodeCommandList {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u32, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for CodeCommandList {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in &self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeCommandListView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 4294967295usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u32 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        for v in self.0 {
+            v.jaw_write(writer)?
+        }
+        Ok(())
+    }
+}
+#[repr(C, packed(1))]
 pub struct EventTypeID {
     pub registry: EntityID,
     pub definition_identifier: u16,
@@ -14211,6 +15477,7 @@ impl<'a> JawWrite for EventInteractionActionView<'a> {
 pub enum InteractionActionDiscriminant {
     RPC = 0,
     Event = 1,
+    LocalEvent = 2,
 }
 
 #[allow(non_camel_case_types)]
@@ -14218,6 +15485,7 @@ pub enum InteractionActionDiscriminant {
 pub enum InteractionAction {
     RPC(RPCInteractionAction),
     Event(EventInteractionAction),
+    LocalEvent(EventInteractionAction),
 }
 
 #[allow(non_camel_case_types)]
@@ -14225,6 +15493,7 @@ pub enum InteractionAction {
 pub enum InteractionActionView<'a> {
     RPC(&'a RPCInteractionActionView<'a>),
     Event(&'a EventInteractionActionView<'a>),
+    LocalEvent(&'a EventInteractionActionView<'a>),
 }
 
 impl JawRead for InteractionActionDiscriminant {
@@ -14234,6 +15503,7 @@ impl JawRead for InteractionActionDiscriminant {
         match tag {
             0 => Ok(InteractionActionDiscriminant::RPC),
             1 => Ok(InteractionActionDiscriminant::Event),
+            2 => Ok(InteractionActionDiscriminant::LocalEvent),
             _ => Err(invalid_data(format!(
                 "unknown tag for InteractionActionDiscriminant: {tag}"
             ))),
@@ -14253,6 +15523,10 @@ impl JawRead for InteractionAction {
                 let payload = EventInteractionAction::jaw_read(reader)?;
                 Ok(InteractionAction::Event(payload))
             }
+            2 => {
+                let payload = EventInteractionAction::jaw_read(reader)?;
+                Ok(InteractionAction::LocalEvent(payload))
+            }
             _ => Err(invalid_data(format!(
                 "unknown tag for InteractionAction: {tag}"
             ))),
@@ -14271,6 +15545,10 @@ impl JawWrite for InteractionActionDiscriminant {
                 (1u8).jaw_write(writer)?;
                 Ok(())
             }
+            InteractionActionDiscriminant::LocalEvent => {
+                (2u8).jaw_write(writer)?;
+                Ok(())
+            }
         }
     }
 }
@@ -14285,6 +15563,11 @@ impl JawWrite for InteractionAction {
             }
             InteractionAction::Event(inner) => {
                 (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            InteractionAction::LocalEvent(inner) => {
+                (2u8).jaw_write(writer)?;
                 inner.jaw_write(writer)?;
                 Ok(())
             }
@@ -14305,7 +15588,160 @@ impl<'a> JawWrite for InteractionActionView<'a> {
                 inner.jaw_write(writer)?;
                 Ok(())
             }
+            InteractionActionView::LocalEvent(inner) => {
+                (2u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
         }
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParameterChangeEventDiscriminant {
+    Absent = 0,
+    LocalEvent = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum ParameterChangeEvent {
+    Absent,
+    LocalEvent(EventTypeID),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ParameterChangeEventView<'a> {
+    Absent,
+    LocalEvent(&'a EventTypeID),
+}
+
+impl JawRead for ParameterChangeEventDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(ParameterChangeEventDiscriminant::Absent),
+            1 => Ok(ParameterChangeEventDiscriminant::LocalEvent),
+            _ => Err(invalid_data(format!(
+                "unknown tag for ParameterChangeEventDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for ParameterChangeEvent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(ParameterChangeEvent::Absent),
+            1 => {
+                let payload = EventTypeID::jaw_read(reader)?;
+                Ok(ParameterChangeEvent::LocalEvent(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for ParameterChangeEvent: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for ParameterChangeEventDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            ParameterChangeEventDiscriminant::Absent => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            ParameterChangeEventDiscriminant::LocalEvent => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for ParameterChangeEvent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            ParameterChangeEvent::Absent => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            ParameterChangeEvent::LocalEvent(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for ParameterChangeEventView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            ParameterChangeEventView::Absent => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            ParameterChangeEventView::LocalEvent(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParameterComponent {
+    pub disabled: bool,
+    pub label: ParamLabelString,
+    pub value_scope: ParameterValueScope,
+    pub on_change: ParameterChangeEvent,
+}
+#[derive(Debug, PartialEq)]
+pub struct ParameterComponentView<'a> {
+    pub disabled: bool,
+    pub label: ParamLabelStringView<'a>,
+    pub value_scope: ParameterValueScope,
+    pub on_change: ParameterChangeEvent,
+}
+
+impl JawRead for ParameterComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let disabled = bool::jaw_read(reader)?;
+        let label = ParamLabelString::jaw_read(reader)?;
+        let value_scope = ParameterValueScope::jaw_read(reader)?;
+        let on_change = ParameterChangeEvent::jaw_read(reader)?;
+        Ok(ParameterComponent {
+            disabled,
+            label,
+            value_scope,
+            on_change,
+        })
+    }
+}
+impl JawWrite for ParameterComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.disabled.jaw_write(writer)?;
+        self.label.jaw_write(writer)?;
+        self.value_scope.jaw_write(writer)?;
+        self.on_change.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for ParameterComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.disabled.jaw_write(writer)?;
+        self.label.jaw_write(writer)?;
+        self.value_scope.jaw_write(writer)?;
+        self.on_change.jaw_write(writer)?;
+        Ok(())
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -14647,6 +16083,118 @@ impl<'a> JawWrite for ParamDefinitionComponentView<'a> {
         }
     }
 }
+#[repr(transparent)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct EventScope(u8);
+unsafe impl bytemuck::Zeroable for EventScope {}
+unsafe impl bytemuck::Pod for EventScope {}
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventScopeValue {
+    Broadcast = 0,
+    Local = 1,
+}
+
+impl EventScope {
+    pub const Broadcast: Self = Self(0);
+    pub const Local: Self = Self(1);
+    pub const fn from_raw(raw: u8) -> Self {
+        Self(raw)
+    }
+    pub const fn raw(self) -> u8 {
+        self.0
+    }
+    pub fn value(self) -> std::io::Result<EventScopeValue> {
+        match self.0 {
+            0 => Ok(EventScopeValue::Broadcast),
+            1 => Ok(EventScopeValue::Local),
+            raw => Err(invalid_data(format!("invalid value for EventScope: {raw}"))),
+        }
+    }
+}
+
+impl From<EventScopeValue> for EventScope {
+    fn from(value: EventScopeValue) -> Self {
+        Self(value as u8)
+    }
+}
+
+impl JawRead for EventScope {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self(u8::jaw_read(reader)?))
+    }
+}
+impl JawWrite for EventScope {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.0.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventDefinition {
+    pub definition_identifier: u16,
+    pub scope: EventScope,
+    pub name: EventName,
+    pub description: DescriptionText,
+    pub semantic_tags: SemanticTagList,
+    pub arguments: EventArgumentHintList,
+}
+#[derive(Debug, PartialEq)]
+pub struct EventDefinitionView<'a> {
+    pub definition_identifier: u16,
+    pub scope: EventScope,
+    pub name: EventNameView<'a>,
+    pub description: DescriptionTextView<'a>,
+    pub semantic_tags: SemanticTagListView<'a>,
+    pub arguments: EventArgumentHintListView<'a>,
+}
+
+impl JawRead for EventDefinition {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let definition_identifier = u16::jaw_read(reader)?;
+        let scope = EventScope::jaw_read(reader)?;
+        let name = EventName::jaw_read(reader)?;
+        let description = DescriptionText::jaw_read(reader)?;
+        let semantic_tags = SemanticTagList::jaw_read(reader)?;
+        let arguments = EventArgumentHintList::jaw_read(reader)?;
+        Ok(EventDefinition {
+            definition_identifier,
+            scope,
+            name,
+            description,
+            semantic_tags,
+            arguments,
+        })
+    }
+}
+impl JawWrite for EventDefinition {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.definition_identifier.jaw_write(writer)?;
+        self.scope.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.description.jaw_write(writer)?;
+        self.semantic_tags.jaw_write(writer)?;
+        self.arguments.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for EventDefinitionView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.definition_identifier.jaw_write(writer)?;
+        self.scope.jaw_write(writer)?;
+        self.name.jaw_write(writer)?;
+        self.description.jaw_write(writer)?;
+        self.semantic_tags.jaw_write(writer)?;
+        self.arguments.jaw_write(writer)?;
+        Ok(())
+    }
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct EventArgumentList(pub Vec<Any>);
 
@@ -14712,6 +16260,41 @@ impl<'a> JawWrite for EventArgumentListView<'a> {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
+pub struct CodeBroadcastEmission {
+    pub event_type: EventTypeID,
+    pub args: EventArgumentList,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeBroadcastEmissionView<'a> {
+    pub event_type: EventTypeID,
+    pub args: EventArgumentListView<'a>,
+}
+
+impl JawRead for CodeBroadcastEmission {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let event_type = EventTypeID::jaw_read(reader)?;
+        let args = EventArgumentList::jaw_read(reader)?;
+        Ok(CodeBroadcastEmission { event_type, args })
+    }
+}
+impl JawWrite for CodeBroadcastEmission {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.event_type.jaw_write(writer)?;
+        self.args.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeBroadcastEmissionView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.event_type.jaw_write(writer)?;
+        self.args.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
 pub struct EventMessage {
     pub source: NodeID,
     pub event_type: EventTypeID,
@@ -14753,6 +16336,267 @@ impl<'a> JawWrite for EventMessageView<'a> {
         self.event_type.jaw_write(writer)?;
         self.args.jaw_write(writer)?;
         Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct LocalEvent {
+    pub event_type: EventTypeID,
+    pub args: EventArgumentList,
+}
+#[derive(Debug, PartialEq)]
+pub struct LocalEventView<'a> {
+    pub event_type: EventTypeID,
+    pub args: EventArgumentListView<'a>,
+}
+
+impl JawRead for LocalEvent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let event_type = EventTypeID::jaw_read(reader)?;
+        let args = EventArgumentList::jaw_read(reader)?;
+        Ok(LocalEvent { event_type, args })
+    }
+}
+impl JawWrite for LocalEvent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.event_type.jaw_write(writer)?;
+        self.args.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for LocalEventView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.event_type.jaw_write(writer)?;
+        self.args.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeEventInputDiscriminant {
+    Broadcast = 0,
+    Local = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum CodeEventInput {
+    Broadcast(EventMessage),
+    Local(LocalEvent),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CodeEventInputView<'a> {
+    Broadcast(&'a EventMessageView<'a>),
+    Local(&'a LocalEventView<'a>),
+}
+
+impl JawRead for CodeEventInputDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(CodeEventInputDiscriminant::Broadcast),
+            1 => Ok(CodeEventInputDiscriminant::Local),
+            _ => Err(invalid_data(format!(
+                "unknown tag for CodeEventInputDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for CodeEventInput {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => {
+                let payload = EventMessage::jaw_read(reader)?;
+                Ok(CodeEventInput::Broadcast(payload))
+            }
+            1 => {
+                let payload = LocalEvent::jaw_read(reader)?;
+                Ok(CodeEventInput::Local(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for CodeEventInput: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for CodeEventInputDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeEventInputDiscriminant::Broadcast => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            CodeEventInputDiscriminant::Local => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for CodeEventInput {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeEventInput::Broadcast(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeEventInput::Local(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for CodeEventInputView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeEventInputView::Broadcast(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeEventInputView::Local(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeCommandDiscriminant {
+    Content = 0,
+    EmitLocalEvent = 1,
+    EmitEvent = 2,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum CodeCommand {
+    Content(ContentMessage),
+    EmitLocalEvent(LocalEvent),
+    EmitEvent(CodeBroadcastEmission),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CodeCommandView<'a> {
+    Content(&'a ContentMessageView<'a>),
+    EmitLocalEvent(&'a LocalEventView<'a>),
+    EmitEvent(&'a CodeBroadcastEmissionView<'a>),
+}
+
+impl JawRead for CodeCommandDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(CodeCommandDiscriminant::Content),
+            1 => Ok(CodeCommandDiscriminant::EmitLocalEvent),
+            2 => Ok(CodeCommandDiscriminant::EmitEvent),
+            _ => Err(invalid_data(format!(
+                "unknown tag for CodeCommandDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for CodeCommand {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => {
+                let payload = ContentMessage::jaw_read(reader)?;
+                Ok(CodeCommand::Content(payload))
+            }
+            1 => {
+                let payload = LocalEvent::jaw_read(reader)?;
+                Ok(CodeCommand::EmitLocalEvent(payload))
+            }
+            2 => {
+                let payload = CodeBroadcastEmission::jaw_read(reader)?;
+                Ok(CodeCommand::EmitEvent(payload))
+            }
+            _ => Err(invalid_data(format!("unknown tag for CodeCommand: {tag}"))),
+        }
+    }
+}
+impl JawWrite for CodeCommandDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeCommandDiscriminant::Content => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommandDiscriminant::EmitLocalEvent => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommandDiscriminant::EmitEvent => {
+                (2u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for CodeCommand {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeCommand::Content(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommand::EmitLocalEvent(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommand::EmitEvent(inner) => {
+                (2u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for CodeCommandView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            CodeCommandView::Content(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommandView::EmitLocalEvent(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            CodeCommandView::EmitEvent(inner) => {
+                (2u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -16340,6 +18184,50 @@ impl<'a> JawWrite for SHA256DigestView<'a> {
             return Err(invalid_data("unexpected fixed array length"));
         }
         writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodeAsset {
+    pub abi_version: u16,
+    pub module: BufferView,
+    pub sha256: SHA256Digest,
+}
+#[derive(Debug, PartialEq)]
+pub struct CodeAssetView<'a> {
+    pub abi_version: u16,
+    pub module: BufferView,
+    pub sha256: SHA256DigestView<'a>,
+}
+
+impl JawRead for CodeAsset {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let abi_version = u16::jaw_read(reader)?;
+        let module = BufferView::jaw_read(reader)?;
+        let sha256 = SHA256Digest::jaw_read(reader)?;
+        Ok(CodeAsset {
+            abi_version,
+            module,
+            sha256,
+        })
+    }
+}
+impl JawWrite for CodeAsset {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.abi_version.jaw_write(writer)?;
+        self.module.jaw_write(writer)?;
+        self.sha256.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for CodeAssetView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.abi_version.jaw_write(writer)?;
+        self.module.jaw_write(writer)?;
+        self.sha256.jaw_write(writer)?;
         Ok(())
     }
 }

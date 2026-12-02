@@ -30,11 +30,18 @@ impl N2EventDefinition {
     pub fn new(id: u16, name: impl Into<String>) -> Self {
         Self(wire::EventDefinition {
             definition_identifier: id,
+            scope: wire::EventScopeValue::Broadcast.into(),
             name: wire::EventName(name.into().into_bytes()),
             description: wire::DescriptionText(Vec::new()),
             semantic_tags: wire::SemanticTagList(Vec::new()),
             arguments: wire::EventArgumentHintList(Vec::new()),
         })
+    }
+
+    pub fn local(id: u16, name: impl Into<String>) -> Self {
+        let mut definition = Self::new(id, name);
+        definition.0.scope = wire::EventScopeValue::Local.into();
+        definition
     }
 }
 
@@ -101,6 +108,13 @@ pub struct N2Event {
     pub arguments: Vec<Any>,
 }
 
+#[derive(EntityEvent, Debug)]
+pub struct N2LocalEvent {
+    pub entity: Entity,
+    pub definition: u16,
+    pub arguments: Vec<Any>,
+}
+
 #[derive(Resource, Clone, Debug)]
 pub struct N2EventSettings {
     pub max_queued_events: usize,
@@ -147,11 +161,16 @@ impl N2EventWriter<'_, '_> {
             .entities
             .get_live(registry)
             .context("event registry is not published")?;
-        self.registries
+        let scope = self
+            .registries
             .get(registry)
             .ok()
             .and_then(|registry| registry.definition(definition))
-            .context("event definition is not registered")?;
+            .context("event definition is not registered")?
+            .scope;
+        if scope.value()? != wire::EventScopeValue::Broadcast || !shared_arguments(&arguments) {
+            return Err("invalid Broadcast event scope or arguments".into());
+        }
         if self.pending.0.len() >= self.settings.max_queued_events {
             return Err("NOODLES2 event queue is full".into());
         }
@@ -175,8 +194,13 @@ impl N2EventWriter<'_, '_> {
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<N2EventSettings>()
         .init_resource::<PendingEvents>()
+        .init_resource::<PendingLocalEvents>()
         .register_n2_component::<N2EventRegistry>()
         .register_n2_incoming_component::<N2EventRegistry>()
+        .add_systems(
+            PreUpdate,
+            flush_local.in_set(crate::code::CodeSystems::Events),
+        )
         .add_systems(N2Sync, flush_events.after(N2SyncSet::Send));
 }
 
@@ -185,9 +209,17 @@ fn delivery(world: &World, message: wire::EventMessage) -> Option<N2Event> {
         .resource::<N2Entities>()
         .resolve(message.event_type.registry.id)?;
     let definition = message.event_type.definition_identifier;
-    world
+    if world
         .get::<N2EventRegistry>(entity)?
-        .definition(definition)?;
+        .definition(definition)?
+        .scope
+        .value()
+        .ok()?
+        != wire::EventScopeValue::Broadcast
+        || !shared_arguments(&message.args.0)
+    {
+        return None;
+    }
     Some(N2Event {
         entity,
         definition,
@@ -206,13 +238,14 @@ fn flush_events(world: &mut World) {
         if status.local_node != Some(event.message.source.id) {
             continue;
         }
-        let Some(delivery) = delivery(world, event.message) else {
+        let Some(delivery) = delivery(world, event.message.clone()) else {
             continue;
         };
         world
             .resource_mut::<N2OutboundQueue>()
             .push(N2OutboundFrame::broadcast(event.bytes));
         world.trigger(delivery);
+        record_for_code(world, wire::CodeEventInput::Broadcast(event.message));
     }
 }
 
@@ -245,6 +278,12 @@ pub(crate) fn receive(
     if route != N2Route::Edge(ingress) {
         return;
     }
+    if !shared_arguments(&message.args.0)
+        || crate::code::is_local(message.event_type.registry.id)
+        || event_scope(world, message.event_type) == Some(wire::EventScopeValue::Local)
+    {
+        return;
+    }
     world
         .resource_mut::<N2OutboundQueue>()
         .push(N2OutboundFrame {
@@ -252,7 +291,135 @@ pub(crate) fn receive(
             target_edge: None,
             exclude_edge: Some(ingress),
         });
-    if let Some(event) = delivery(world, message) {
+    if let Some(event) = delivery(world, message.clone()) {
         world.trigger(event);
+        record_for_code(world, wire::CodeEventInput::Broadcast(message));
     }
+}
+
+pub(crate) fn shared_arguments(arguments: &[Any]) -> bool {
+    arguments.iter().all(|value| match value {
+        Any::EntityID(id) => !crate::code::is_local(id.id),
+        Any::AnAsset(asset) => !crate::code::is_local(asset.asset_id.id),
+        Any::Array(array) => shared_arguments(&array.0),
+        Any::Map(map) => map
+            .0
+            .iter()
+            .all(|pair| shared_arguments(std::slice::from_ref(&pair.value))),
+        _ => true,
+    })
+}
+
+#[derive(Resource, Default)]
+struct PendingLocalEvents(Vec<wire::LocalEvent>);
+
+pub(crate) fn event_scope(
+    world: &World,
+    event: wire::EventTypeID,
+) -> Option<wire::EventScopeValue> {
+    let entity = world.resource::<N2Entities>().resolve(event.registry.id)?;
+    world
+        .get::<N2EventRegistry>(entity)?
+        .definition(event.definition_identifier)?
+        .scope
+        .value()
+        .ok()
+}
+
+/// Queue a Local event on a published registry for this peer only.
+pub fn emit_local(
+    world: &mut World,
+    event_type: wire::EventTypeID,
+    arguments: Vec<Any>,
+) -> Result<()> {
+    let prepared = prepare_events(
+        world,
+        vec![wire::CodeEventInput::Local(wire::LocalEvent {
+            event_type,
+            args: wire::EventArgumentList(arguments),
+        })],
+    )?;
+    queue_prepared(world, prepared);
+    Ok(())
+}
+
+pub(crate) enum PreparedEvent {
+    Local(wire::LocalEvent),
+    Broadcast(wire::EventMessage, Vec<u8>),
+}
+
+pub(crate) fn prepare_events(
+    world: &World,
+    events: Vec<wire::CodeEventInput>,
+) -> Result<Vec<PreparedEvent>> {
+    let settings = world.resource::<N2EventSettings>();
+    let mut local = world.resource::<PendingLocalEvents>().0.len();
+    let mut broadcast = world.resource::<PendingEvents>().0.len();
+    events
+        .into_iter()
+        .map(|event| match event {
+            wire::CodeEventInput::Local(event) => {
+                local += 1;
+                if event_scope(world, event.event_type) != Some(wire::EventScopeValue::Local)
+                    || local > settings.max_queued_events
+                {
+                    return Err("Local event denied or local queue full".into());
+                }
+                crate::peer::encode_limited(&event, settings.max_record_bytes)?;
+                Ok(PreparedEvent::Local(event))
+            }
+            wire::CodeEventInput::Broadcast(event) => {
+                broadcast += 1;
+                if event_scope(world, event.event_type) != Some(wire::EventScopeValue::Broadcast)
+                    || broadcast > settings.max_queued_events
+                    || !shared_arguments(&event.args.0)
+                {
+                    return Err("Broadcast event denied or broadcast queue full".into());
+                }
+                let bytes = crate::peer::encode_limited(
+                    &wire::MainSequenceMessage::EventMessage(event.clone()),
+                    settings.max_record_bytes,
+                )?;
+                Ok(PreparedEvent::Broadcast(event, bytes))
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn queue_prepared(world: &mut World, events: Vec<PreparedEvent>) {
+    for event in events {
+        match event {
+            PreparedEvent::Local(event) => world.resource_mut::<PendingLocalEvents>().0.push(event),
+            PreparedEvent::Broadcast(message, bytes) => world
+                .resource_mut::<PendingEvents>()
+                .0
+                .push(PendingEvent { message, bytes }),
+        }
+    }
+}
+
+fn flush_local(world: &mut World) {
+    let pending = std::mem::take(&mut world.resource_mut::<PendingLocalEvents>().0);
+    for event in pending {
+        if event_scope(world, event.event_type) != Some(wire::EventScopeValue::Local) {
+            continue;
+        }
+        let entity = world
+            .resource::<N2Entities>()
+            .resolve(event.event_type.registry.id)
+            .unwrap();
+        world.trigger(N2LocalEvent {
+            entity,
+            definition: event.event_type.definition_identifier,
+            arguments: event.args.0.clone(),
+        });
+        record_for_code(world, wire::CodeEventInput::Local(event));
+    }
+}
+
+fn record_for_code(world: &mut World, event: wire::CodeEventInput) {
+    #[cfg(feature = "wasm")]
+    crate::code::record_event(world, event);
+    #[cfg(not(feature = "wasm"))]
+    let _ = (world, event);
 }

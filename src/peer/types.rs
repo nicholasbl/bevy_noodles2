@@ -230,6 +230,9 @@ impl N2SessionRoster {
             self.next_node = 1;
         }
         let node = u32::try_from(self.next_node).context("allocating a peer NodeID")?;
+        if node == generated::LOCAL_ALLOCATOR {
+            return Err("NodeID space exhausted".into());
+        }
         self.next_node = self
             .next_node
             .checked_add(1)
@@ -431,6 +434,11 @@ pub(crate) struct N2ReplicatedAssets {
 }
 
 impl N2ReplicatedAssets {
+    #[cfg(feature = "wasm")]
+    pub(crate) fn payload(&self, key: AssetTypeKey, raw: u64) -> Option<&[u8]> {
+        Some(&self.assets.get(&(key, raw))?.content)
+    }
+
     pub(crate) fn storage_id<T: Asset>(
         &self,
         key: AssetTypeKey,

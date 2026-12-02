@@ -74,6 +74,7 @@ impl Plugin for CorePlugin {
                     .in_set(N2SyncSet::PrepareAssets),
             )
             .add_systems(PreUpdate, project_replicated_render_components);
+        crate::code::install(app);
         crate::rpc::install(app);
         crate::event::install(app);
         crate::parameter::install(app);

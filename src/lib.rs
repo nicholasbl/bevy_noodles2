@@ -1,6 +1,7 @@
 pub mod animation;
 pub mod asset;
 pub mod audio;
+pub mod code;
 pub mod component;
 pub mod core;
 pub mod entity;

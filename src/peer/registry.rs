@@ -74,6 +74,7 @@ fn modify_component<T: N2IncomingComponent>(
     let mut reader = Cursor::new(content);
     for _ in 0..count {
         let raw = EntityID::jaw_read(&mut reader)?.id;
+        reject_local_id(raw)?;
         if let Some(origin) = origin {
             world.resource::<N2Ownership>().validate_write(
                 origin,
@@ -118,6 +119,7 @@ pub trait N2IncomingAsset: Send + Sync + 'static {
     type Asset: Asset + Clone;
     const TYPE: AssetTypeKey;
     const MIRROR_TO_MAIN: bool = true;
+    const IMMUTABLE: bool = false;
 
     fn decode(
         reader: &mut Cursor<&[u8]>,
@@ -180,6 +182,18 @@ impl N2IncomingAssetAppExt for App {
 }
 
 fn modify_asset<T: N2IncomingAsset>(world: &mut World, raw: u64, content: &[u8]) -> Result<()> {
+    if T::IMMUTABLE
+        && let Some(existing) = world
+            .resource::<N2ReplicatedAssets>()
+            .assets
+            .get(&(T::TYPE, raw))
+    {
+        return if existing.content == content {
+            Ok(())
+        } else {
+            Err("received replacement for an immutable asset".into())
+        };
+    }
     let value = world.resource_scope(|world, assets: bevy::prelude::Mut<N2ReplicatedAssets>| {
         let mut reader = Cursor::new(content);
         let value = T::decode(
@@ -320,6 +334,7 @@ pub(crate) fn apply_content(
         match operation {
             ContentMessage::CreateEntities(create) => {
                 for wire in &create.list.0 {
+                    reject_local_id(wire.id)?;
                     if let Some(origin) = origin {
                         let roster = world.resource::<N2SessionRoster>();
                         world
@@ -338,6 +353,7 @@ pub(crate) fn apply_content(
             }
             ContentMessage::DeleteEntities(delete) => {
                 for wire in &delete.list.0 {
+                    reject_local_id(wire.id)?;
                     if let Some(origin) = origin {
                         let roster = world.resource::<N2SessionRoster>();
                         world
@@ -367,6 +383,9 @@ pub(crate) fn apply_content(
                 (registration.modify)(world, origin, modify.count, &modify.content.0)?;
             }
             ContentMessage::DeleteComponents(delete) => {
+                for entity in &delete.list.0 {
+                    reject_local_id(entity.id)?;
+                }
                 if let Some(origin) = origin {
                     for entity in &delete.list.0 {
                         let roster = world.resource::<N2SessionRoster>();
@@ -394,6 +413,7 @@ pub(crate) fn apply_content(
                     modify.an_asset.asset_type.identifier,
                 );
                 let raw = modify.an_asset.asset_id.id;
+                reject_local_id(raw)?;
                 if let Some(origin) = origin {
                     let roster = world.resource::<N2SessionRoster>();
                     if world
@@ -425,6 +445,7 @@ pub(crate) fn apply_content(
                     delete.an_asset.asset_type.identifier,
                 );
                 let raw = delete.an_asset.asset_id.id;
+                reject_local_id(raw)?;
                 if let Some(origin) = origin {
                     let roster = world.resource::<N2SessionRoster>();
                     world
@@ -442,6 +463,13 @@ pub(crate) fn apply_content(
                 }
             }
         }
+    }
+    Ok(())
+}
+
+fn reject_local_id(id: u64) -> Result<()> {
+    if crate::code::is_local(id) {
+        return Err("replicated content carries a peer-local ID".into());
     }
     Ok(())
 }

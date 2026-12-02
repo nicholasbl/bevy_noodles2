@@ -4,6 +4,7 @@ pub use crate::{
     N2Plugin,
     animation::{N2AnimLayer, N2Animator},
     asset::{AssetTypeKey, N2AssetId},
+    code::{N2AnyState, N2CodeAsset, N2CodeInstance, N2CodeSettings, N2CodeStatus, N2LocalIds},
     component::{N2BatchStats, N2Publish, NoN2Publish},
     core::{
         BufferClass, BufferDelivery, BufferDeliverySettings, CoreAssets, InstanceBounds,
@@ -12,8 +13,14 @@ pub use crate::{
         N2ProposalTarget, N2Transform, N2TransformProposal, pack_instance,
     },
     entity::{N2Entities, N2Entity},
-    event::{N2Event, N2EventDefinition, N2EventRegistry, N2EventSettings, N2EventWriter},
-    parameter::{N2Global, N2ParamDefinition, N2ParamState, N2Parameter, N2ParameterRoot},
+    event::{
+        N2Event, N2EventDefinition, N2EventRegistry, N2EventSettings, N2EventWriter, N2LocalEvent,
+        emit_local,
+    },
+    parameter::{
+        N2EffectiveParamState, N2Global, N2ParamDefinition, N2ParamState, N2Parameter,
+        N2ParameterRoot, set_peer_local_toggle,
+    },
     peer::{
         N2Ownership, N2ParentEndpoint, N2PeerIdentity, N2PeerRecord, N2SessionClock,
         N2SessionPhase, N2SessionRole, N2SessionRoster, N2SessionStatus, replicated_asset_handle,

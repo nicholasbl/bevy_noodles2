@@ -120,6 +120,9 @@ fn handle_peer_joined(
     joined: generated::PeerJoined,
 ) -> Result<()> {
     let record = local_peer(joined.peer);
+    if record.node == generated::LOCAL_ALLOCATOR || record.parent == generated::LOCAL_ALLOCATOR {
+        return Err("reserved allocator cannot be used as a NodeID".into());
+    }
     let uuid = record.uuid;
     let local = world.resource::<N2SessionStatus>().local_node;
     let is_local = uuid == world.resource::<N2PeerIdentity>().uuid;
@@ -363,6 +366,12 @@ fn apply_main_frame(world: &mut World, frame: N2InboundFrame) -> Result<()> {
                 });
         }
         generated::MainSequenceMessage::SnapshotBegin(begin) => {
+            if begin.peers.0.iter().any(|peer| {
+                peer.node.id == generated::LOCAL_ALLOCATOR
+                    || peer.parent.id == generated::LOCAL_ALLOCATOR
+            }) {
+                return Err("snapshot uses reserved allocator as a NodeID".into());
+            }
             world
                 .resource_mut::<N2SessionRoster>()
                 .replace(begin.peers.0.into_iter().map(local_peer));
