@@ -24,7 +24,9 @@ mod tests {
     static NETWORK_TEST: Mutex<()> = Mutex::new(());
 
     fn network_test() -> MutexGuard<'static, ()> {
-        NETWORK_TEST.lock().unwrap_or_else(|error| error.into_inner())
+        NETWORK_TEST
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
 
     fn free_address() -> String {
@@ -156,7 +158,8 @@ mod tests {
             N2SessionRole::Bookkeeper,
             N2TransportPlugin::default()
                 .with_tcp("0.0.0.0:0", "0.0.0.0:0")
-                .advertise_tcp(N2DiscoverySettings {
+                .with_websocket("0.0.0.0:0", "0.0.0.0:0", "/oob")
+                .advertise(N2DiscoverySettings {
                     display_name: Some(name.clone()),
                     description: Some(description.into()),
                 }),
@@ -176,7 +179,17 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         let timeout = Duration::from_secs(3);
-        let peers = discover_tcp_peers(timeout).unwrap();
+        let mut peers = discover_tcp_peers(timeout).unwrap();
+        if !peers.iter().any(|peer| peer.display_name == name) {
+            peers = discover_tcp_peers(timeout).unwrap();
+        }
+        assert_eq!(
+            peers
+                .iter()
+                .filter(|peer| peer.display_name == name)
+                .count(),
+            1
+        );
         let peer = peers
             .iter()
             .find(|peer| peer.display_name == name)
@@ -197,24 +210,47 @@ mod tests {
         drive_until_live(&mut parent, &mut child);
         assert_fetched(&child, key, &bytes);
         let deadline = Instant::now() + timeout;
+        let mut advertised = std::collections::HashSet::new();
+        let mut websocket = None;
         loop {
             let event = events
                 .recv_deadline(deadline)
                 .expect("persistent browser should resolve peer");
-            if matches!(event, mdns_sd::ServiceEvent::ServiceResolved(service) if service.fullname == peer.service_name)
+            if let mdns_sd::ServiceEvent::ServiceResolved(service) = event
+                && service.get_property_val_str("name") == Some(&name)
             {
+                advertised.insert(service.fullname.clone());
+                if service.get_property_val_str("transport") == Some("ws") {
+                    let path = service.get_property_val_str("path").unwrap();
+                    assert_eq!(path, "/main");
+                    websocket = Some(format!(
+                        "ws://{}{path}",
+                        SocketAddr::new(address.ip(), service.port)
+                    ));
+                }
+            }
+            if advertised.contains(&peer.service_name) && websocket.is_some() {
                 break;
             }
         }
+        let mut web_child = app(
+            N2SessionRole::Join {
+                parent: N2ParentEndpoint::WebSocket {
+                    url: websocket.unwrap(),
+                },
+            },
+            N2TransportPlugin::default(),
+        );
+        drive_until_live(&mut parent, &mut web_child);
+        assert_fetched(&web_child, key, &bytes);
         drop(parent);
         let deadline = Instant::now() + timeout;
-        loop {
+        while !advertised.is_empty() {
             let event = events
                 .recv_deadline(deadline)
                 .expect("persistent browser should see peer withdrawn");
-            if matches!(event, mdns_sd::ServiceEvent::ServiceRemoved(_, name) if name == peer.service_name)
-            {
-                break;
+            if let mdns_sd::ServiceEvent::ServiceRemoved(_, name) = event {
+                advertised.remove(&name);
             }
         }
         browser.shutdown().unwrap().recv_timeout(timeout).unwrap();
@@ -278,7 +314,10 @@ mod tests {
             .unwrap();
         assert!(matches!(
             connector.channel.endpoints.0.as_slice(),
-            [generated::OOBEndpoint::WebSocket(_), generated::OOBEndpoint::TCP(_)]
+            [
+                generated::OOBEndpoint::WebSocket(_),
+                generated::OOBEndpoint::TCP(_)
+            ]
         ));
     }
 
@@ -347,14 +386,26 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        assert!(received_while_down, "main traffic stopped with the OOB link");
-        assert!(!child.world().get::<TransportEdge>(parent_edge).unwrap().oob_ready);
+        assert!(
+            received_while_down,
+            "main traffic stopped with the OOB link"
+        );
+        assert!(
+            !child
+                .world()
+                .get::<TransportEdge>(parent_edge)
+                .unwrap()
+                .oob_ready
+        );
         assert_eq!(
             child.world().resource::<N2SessionStatus>().phase,
             N2SessionPhase::Live
         );
         assert_eq!(
-            child.world().resource::<N2TransportStatus>().connected_edges,
+            child
+                .world()
+                .resource::<N2TransportStatus>()
+                .connected_edges,
             1
         );
 
@@ -366,12 +417,23 @@ mod tests {
         for _ in 0..400 {
             parent.update();
             child.update();
-            if child.world().get::<TransportEdge>(parent_edge).unwrap().oob_ready {
+            if child
+                .world()
+                .get::<TransportEdge>(parent_edge)
+                .unwrap()
+                .oob_ready
+            {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        assert!(child.world().get::<TransportEdge>(parent_edge).unwrap().oob_ready);
+        assert!(
+            child
+                .world()
+                .get::<TransportEdge>(parent_edge)
+                .unwrap()
+                .oob_ready
+        );
 
         let (key, bytes) = publish_large_buffer(&mut parent);
         for _ in 0..400 {

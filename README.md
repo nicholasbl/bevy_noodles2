@@ -24,6 +24,19 @@ cargo run --example scene_client
 
 Both windows should show a red sphere, a green cube, and a blue cone. In the viewer, right-drag to orbit, middle-drag to pan, and scroll to zoom.
 
+## Host an empty session
+
+Run `headless_host` to start a Bookkeeper without a window or demo geometry.
+Peers can join, publish their own content, and see what other peers publish.
+
+```sh
+cargo run --example headless_host
+cargo run --example gltf_client -- tests/fixtures/hierarchy.gltf
+```
+
+Run the client in a second terminal. To let peers on other machines join and
+discover the host, start it with `-- --bind-host 0.0.0.0 --advertise`.
+
 ## Connect a web client
 
 Every example host starts both TCP and WebSocket listeners on `127.0.0.1` by default. On the same machine, point a NOODLES2 web client at `ws://127.0.0.1:53000/main`. WebSocket asset transfers use port `53001` and path `/oob`.
@@ -67,11 +80,15 @@ the full service name, which you can also pass to `--discover`. Demos that
 support `--join` accept `--join --discover NAME`. Use a direct address when
 multicast is unavailable.
 
-In your own app, call `N2TransportPlugin::advertise_tcp(N2DiscoverySettings::default())`
-on a plugin configured with main and asset TCP listeners. The service type is
-`_noodles2._tcp.local.`, and the advertisement uses the actual bound main
-port. The asset endpoint is negotiated during the connection handshake. On
-macOS, you can browse for advertisements with `dns-sd -B _noodles2._tcp local`.
+In your own app, call `N2TransportPlugin::advertise(N2DiscoverySettings::default())`
+to publish a DNS-SD instance for each reachable TCP and WebSocket main listener.
+The instances share the service type `_noodles2._tcp.local.` and advertise
+their actual bound ports. TCP instances use `transport=tcp`. WebSocket
+instances use `transport=ws` and `path=/main`. The desktop examples
+discover TCP instances. Asset endpoints are negotiated during the connection
+handshake. To advertise only the first reachable TCP listener, use
+`advertise_tcp`. On macOS, browse both transports with
+`dns-sd -B _noodles2._tcp local`.
 Run `cargo test --lib lan_discovery_joins_and_withdraws_a_session -- --ignored`
 on a multicast-capable network to check discovery, joining, and withdrawal.
 

@@ -89,13 +89,19 @@ pub struct N2TransportPlugin {
     main: Vec<ListenAddress>,
     oob: Vec<ListenAddress>,
     allow_unix_oob: bool,
-    discovery: Option<N2DiscoverySettings>,
+    discovery: Option<(N2DiscoverySettings, DiscoveryScope)>,
 }
 
 impl N2TransportPlugin {
     /// Advertise the first LAN-reachable main TCP listener with a matching TCP asset listener.
     pub fn advertise_tcp(mut self, settings: N2DiscoverySettings) -> Self {
-        self.discovery = Some(settings);
+        self.discovery = Some((settings, DiscoveryScope::Tcp));
+        self
+    }
+
+    /// Advertise each LAN-reachable TCP or WebSocket main listener with a matching asset listener.
+    pub fn advertise(mut self, settings: N2DiscoverySettings) -> Self {
+        self.discovery = Some((settings, DiscoveryScope::All));
         self
     }
 
@@ -239,7 +245,7 @@ enum TransportEvent {
     },
     OobReady(u64, OobLink),
     OobReconnectFailed(u64, String),
-    TcpDiscoveryReady(SocketAddr),
+    DiscoveryReady(Vec<DiscoveryEndpoint>),
     ListenersFailed(String),
     Closed(u64),
     Failed(String),
@@ -247,9 +253,9 @@ enum TransportEvent {
 
 struct ListenerDiscovery {
     settings: N2DiscoverySettings,
-    address: Option<SocketAddr>,
+    endpoints: Vec<DiscoveryEndpoint>,
     attempted: bool,
-    advertisement: Option<TcpAdvertisement>,
+    advertisement: Option<Advertisement>,
 }
 
 #[derive(Resource)]
@@ -277,7 +283,7 @@ impl Plugin for N2TransportPlugin {
         let (event_tx, events) = async_channel::bounded(EDGE_QUEUE_CAPACITY);
         let tokens = Arc::new(DashMap::new());
         let next_id = Arc::new(AtomicU64::new(1));
-        let advertise_tcp = self.discovery.is_some();
+        let discovery_scope = self.discovery.as_ref().map(|(_, scope)| *scope);
 
         let listeners = (!self.main.is_empty() || !self.oob.is_empty()).then(|| {
             let tx = event_tx.clone();
@@ -291,15 +297,15 @@ impl Plugin for N2TransportPlugin {
                 timeouts: app.world().resource::<N2TransportTimeouts>().clone(),
             };
             IoTaskPool::get().spawn(async move {
-                if let Err(error) = run_listeners(main, oob, services, advertise_tcp).await {
+                if let Err(error) = run_listeners(main, oob, services, discovery_scope).await {
                     let _ = tx
                         .send(TransportEvent::ListenersFailed(error.to_string()))
                         .await;
                 }
             })
         });
-        if advertise_tcp && listeners.is_none() {
-            bevy::log::warn!("NOODLES2 mDNS requires main and asset TCP listeners");
+        if discovery_scope.is_some() && listeners.is_none() {
+            bevy::log::warn!("NOODLES2 mDNS requires main and asset listeners");
         }
 
         app.insert_resource(TransportBridge {
@@ -310,12 +316,15 @@ impl Plugin for N2TransportPlugin {
             parent_id: None,
             parent_task: None,
             _listeners: listeners,
-            discovery: self.discovery.clone().map(|settings| ListenerDiscovery {
-                settings,
-                address: None,
-                attempted: false,
-                advertisement: None,
-            }),
+            discovery: self
+                .discovery
+                .clone()
+                .map(|(settings, _)| ListenerDiscovery {
+                    settings,
+                    endpoints: Vec::new(),
+                    attempted: false,
+                    advertisement: None,
+                }),
             next_id,
             allow_unix_oob: self.allow_unix_oob,
         })

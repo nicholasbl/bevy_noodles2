@@ -165,9 +165,9 @@ fn pump_transport(world: &mut World) -> Result<()> {
                     edge.closing = true;
                 }
             }
-            TransportEvent::TcpDiscoveryReady(address) => {
+            TransportEvent::DiscoveryReady(endpoints) => {
                 if let Some(discovery) = &mut world.resource_mut::<TransportBridge>().discovery {
-                    discovery.address = Some(address);
+                    discovery.endpoints = endpoints;
                 }
             }
             TransportEvent::ListenersFailed(error) | TransportEvent::Failed(error) => {
@@ -223,10 +223,11 @@ fn update_listener_discovery(world: &mut World) {
             discovery.attempted = false;
             return;
         }
-        if let Some(address) = discovery.address.filter(|_| !discovery.attempted) {
+        if !discovery.endpoints.is_empty() && !discovery.attempted {
             discovery.attempted = true;
             let identity = world.resource::<N2PeerIdentity>();
-            match TcpAdvertisement::register(address, &discovery.settings, &identity.name) {
+            match Advertisement::register(&discovery.endpoints, &discovery.settings, &identity.name)
+            {
                 Ok(advertisement) => discovery.advertisement = Some(advertisement),
                 Err(error) => bevy::log::warn!("NOODLES2 mDNS registration failed: {error}"),
             }

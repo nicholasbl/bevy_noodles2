@@ -49,7 +49,7 @@ use crate::{
     },
 };
 
-use discovery::TcpAdvertisement;
+use discovery::{Advertisement, DiscoveryEndpoint, DiscoveryScope, DiscoveryTransport};
 
 include!("types.rs");
 include!("runtime.rs");

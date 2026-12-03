@@ -97,11 +97,17 @@ impl Listener {
         })
     }
 
-    fn tcp_address(&self) -> Option<SocketAddr> {
-        match self {
-            Self::Tcp(listener) => listener.local_addr().ok(),
-            _ => None,
-        }
+    fn discovery_endpoint(&self) -> Option<DiscoveryEndpoint> {
+        let (listener, transport) = match self {
+            Self::Tcp(listener) => (listener, DiscoveryTransport::Tcp),
+            Self::WebSocket(listener, _) => (listener, DiscoveryTransport::WebSocket),
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            Self::Unix(_) => return None,
+        };
+        Some(DiscoveryEndpoint {
+            address: listener.local_addr().ok()?,
+            transport,
+        })
     }
 }
 
@@ -198,7 +204,7 @@ async fn run_listeners(
     main: Vec<ListenAddress>,
     oob: Vec<ListenAddress>,
     services: ListenerServices,
-    advertise_tcp: bool,
+    discovery_scope: Option<DiscoveryScope>,
 ) -> Result<()> {
     if !main.is_empty() && oob.is_empty() {
         return Err("main listeners require at least one OOB listener".into());
@@ -221,25 +227,38 @@ async fn run_listeners(
         }
         listeners.push((Listener::bind(address).await?, Some(advertised)));
     }
-    if advertise_tcp {
-        let tcp_oob = listeners
+    if let Some(scope) = discovery_scope {
+        let assets = listeners
             .iter()
             .filter(|(_, endpoints)| endpoints.is_none())
-            .filter_map(|(listener, _)| listener.tcp_address())
+            .filter_map(|(listener, _)| listener.discovery_endpoint())
             .collect::<Vec<_>>();
-        let address = listeners
+        let mut endpoints = listeners
             .iter()
             .filter(|(_, endpoints)| endpoints.is_some())
-            .filter_map(|(listener, _)| listener.tcp_address())
-            .find_map(|main| tcp_oob.iter().find_map(|&oob| discovery_address(main, oob)));
-        if let Some(address) = address {
+            .filter_map(|(listener, _)| listener.discovery_endpoint())
+            .filter(|main| {
+                matches!(scope, DiscoveryScope::All) || main.transport == DiscoveryTransport::Tcp
+            })
+            .filter_map(|main| {
+                let address = assets
+                    .iter()
+                    .filter(|asset| asset.transport == main.transport)
+                    .find_map(|asset| discovery_address(main.address, asset.address))?;
+                Some(DiscoveryEndpoint { address, ..main })
+            })
+            .collect::<Vec<_>>();
+        if matches!(scope, DiscoveryScope::Tcp) {
+            endpoints.truncate(1);
+        }
+        if !endpoints.is_empty() {
             services
                 .events
-                .send(TransportEvent::TcpDiscoveryReady(address))
+                .send(TransportEvent::DiscoveryReady(endpoints))
                 .await?;
         } else {
             bevy::log::warn!(
-                "NOODLES2 mDNS requires main and asset TCP listeners reachable at the same LAN address"
+                "NOODLES2 mDNS requires matching main and asset listeners reachable at the same LAN address"
             );
         }
     }

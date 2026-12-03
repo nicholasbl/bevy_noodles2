@@ -35,7 +35,7 @@ pub fn from_args(
             "/oob",
         );
     let transport = match advertise {
-        Some(settings) => transport.advertise_tcp(settings),
+        Some(settings) => transport.advertise(settings),
         None => transport,
     };
     Ok((transport, paths))
