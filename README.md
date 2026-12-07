@@ -145,6 +145,30 @@ The crate publishes the spec's `FullFloat` layout and receives both
 `FullFloat` and quantized `Reduced` lists. Use opaque or alpha-masked materials
 with the forward renderer.
 
+## World-space text
+
+Spawn an `N2Text` to replicate a label. The height sets the nominal font em in
+local scene units, and the entity's origin sits at the left edge of the first
+baseline.
+
+```rust
+use bevy::prelude::*;
+use bevy_noodles2::prelude::*;
+
+fn spawn_label(mut commands: Commands) {
+    commands.spawn((
+        N2Text::new("Entrance\nLevel 1", 0.15, Color::WHITE),
+        Transform::from_xyz(0.0, 1.5, 0.0),
+        N2Billboard::YAxisOnly,
+    ));
+}
+```
+
+Use `N2Billboard::FaceCamera` to match the view camera's orientation, or omit
+the billboard to place the lettering in the entity's local XY plane. Peers
+with Bevy's text plugin bake the lettering into a local texture. Headless
+peers can publish and relay labels.
+
 ## Native Wasm guests
 
 Start with the [standalone Rust guest template](wasm-guest/README.md) to build

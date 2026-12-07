@@ -274,3 +274,164 @@ fn explicit_instances_replicate_through_a_snapshot_and_buffer_updates() {
         material
     );
 }
+
+#[test]
+fn world_space_text_replicates_and_renders_on_a_text_enabled_peer() {
+    let address = free_address();
+    let mut publisher = app(
+        N2SessionRole::Bookkeeper,
+        N2TransportPlugin::default().with_tcp(address.clone(), "127.0.0.1:0"),
+    );
+    let authored = Transform::from_xyz(1.0, 2.0, 3.0)
+        .with_rotation(Quat::from_rotation_z(0.4))
+        .with_scale(Vec3::new(2.0, 3.0, 1.0));
+    let color = Color::srgba_u8(20, 90, 160, 180);
+    let label = publisher
+        .world_mut()
+        .spawn((
+            authored,
+            N2Text::new("NOODLES\npeer", 0.2, color),
+            N2Billboard::FaceCamera,
+        ))
+        .id();
+    publisher.update();
+    let id = publisher
+        .world()
+        .resource::<N2Entities>()
+        .get_live(label)
+        .unwrap();
+    assert!(publisher.world().get::<Children>(label).is_none());
+
+    let mut client = app(
+        N2SessionRole::Join {
+            parent: N2ParentEndpoint::Tcp { address },
+        },
+        N2TransportPlugin::default(),
+    );
+    client.add_plugins((bevy::text::TextPlugin, bevy::transform::TransformPlugin));
+    let camera_rotation = Quat::from_euler(EulerRot::YXZ, 0.7, -0.3, 0.0);
+    client.world_mut().spawn((
+        Camera3d::default(),
+        Transform::from_xyz(5.0, 6.0, 7.0).with_rotation(camera_rotation),
+    ));
+
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        let world = client.world();
+        world
+            .resource::<N2Entities>()
+            .resolve(id.to_bits())
+            .is_some_and(|entity| world.get::<Children>(entity).is_some())
+    });
+
+    let world = client.world();
+    let remote = world
+        .resource::<N2Entities>()
+        .resolve(id.to_bits())
+        .unwrap();
+    assert_eq!(
+        world.get::<N2Text>(remote),
+        Some(&N2Text::new("NOODLES\npeer", 0.2, color))
+    );
+    assert_eq!(
+        world.get::<N2Billboard>(remote),
+        Some(&N2Billboard::FaceCamera)
+    );
+    let received = world.get::<Transform>(remote).unwrap();
+    assert!(received.rotation.abs_diff_eq(authored.rotation, 0.001));
+    assert_eq!(received.translation, authored.translation);
+    assert_eq!(received.scale, authored.scale);
+
+    let child = world.get::<Children>(remote).unwrap()[0];
+    assert!(world.get::<NoN2Publish>(child).is_some());
+    assert!(world.resource::<N2Entities>().get_live(child).is_none());
+    let quad = *world.get::<Transform>(child).unwrap();
+    assert!(quad.translation.y + quad.scale.y / 2.0 > 0.0);
+    assert!(quad.translation.y - quad.scale.y / 2.0 < -0.2);
+    let forward = world
+        .get::<GlobalTransform>(child)
+        .unwrap()
+        .affine()
+        .matrix3
+        .z_axis;
+    assert!(Vec3::from(forward).abs_diff_eq(camera_rotation * Vec3::Z, 0.001));
+
+    let material_id = world
+        .get::<MeshMaterial3d<StandardMaterial>>(child)
+        .unwrap()
+        .id();
+    let material = world
+        .resource::<Assets<StandardMaterial>>()
+        .get(material_id)
+        .unwrap();
+    assert_eq!(material.base_color, color);
+    assert!(material.unlit);
+    let texture = material.base_color_texture.clone().unwrap();
+    let image = world.resource::<Assets<Image>>().get(&texture).unwrap();
+    assert!(
+        image
+            .data
+            .as_ref()
+            .unwrap()
+            .chunks_exact(4)
+            .any(|pixel| pixel[3] > 0)
+    );
+
+    publisher
+        .world_mut()
+        .get_mut::<N2Text>(label)
+        .unwrap()
+        .height = 0.4;
+    publisher
+        .world_mut()
+        .entity_mut(label)
+        .insert(N2Billboard::YAxisOnly);
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        client
+            .world()
+            .get::<Transform>(child)
+            .is_some_and(|transform| {
+                transform
+                    .scale
+                    .xy()
+                    .abs_diff_eq(quad.scale.xy() * 2.0, 0.001)
+            })
+            && client.world().get::<N2Billboard>(remote) == Some(&N2Billboard::YAxisOnly)
+    });
+    let world = client.world();
+    let forward = world
+        .get::<GlobalTransform>(child)
+        .unwrap()
+        .affine()
+        .matrix3
+        .z_axis;
+    assert!(Vec3::from(forward).abs_diff_eq(Vec3::new(1.0, 0.0, 1.0).normalize(), 0.001));
+    assert_eq!(
+        world
+            .resource::<Assets<StandardMaterial>>()
+            .get(material_id)
+            .unwrap()
+            .base_color_texture,
+        Some(texture)
+    );
+
+    publisher
+        .world_mut()
+        .entity_mut(label)
+        .remove::<N2Billboard>();
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        client.world().get::<N2Billboard>(remote).is_none()
+    });
+    let world = client.world();
+    assert_eq!(
+        *world.get::<GlobalTransform>(child).unwrap(),
+        world
+            .get::<GlobalTransform>(remote)
+            .unwrap()
+            .mul_transform(*world.get::<Transform>(child).unwrap()),
+    );
+
+    publisher.world_mut().entity_mut(label).remove::<N2Text>();
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        client.world().get_entity(child).is_err()
+    });
+}

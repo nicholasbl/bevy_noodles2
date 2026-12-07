@@ -80,6 +80,7 @@ impl Plugin for CorePlugin {
         crate::parameter::install(app);
         crate::animation::install(app);
         init_render_asset_storage(app);
+        text::install(app);
         if !app.is_plugin_added::<ExplicitInstancesPlugin>() {
             app.add_plugins(ExplicitInstancesPlugin);
         }

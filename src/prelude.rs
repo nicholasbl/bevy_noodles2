@@ -8,9 +8,10 @@ pub use crate::{
     component::{N2BatchStats, N2Publish, NoN2Publish},
     core::{
         BufferClass, BufferDelivery, BufferDeliverySettings, CoreAssets, InstanceBounds,
-        InstanceList, InstanceMaterial3d, N2AnimSampler, N2Animation, N2Buffer, N2BufferPublisher,
-        N2Image, N2ParameterValueProposal, N2PbrMaterial, N2PbrMaterialFeatureSet,
-        N2ProposalTarget, N2Transform, N2TransformProposal, pack_instance,
+        InstanceList, InstanceMaterial3d, N2AnimSampler, N2Animation, N2Billboard, N2Buffer,
+        N2BufferPublisher, N2Image, N2ParameterValueProposal, N2PbrMaterial,
+        N2PbrMaterialFeatureSet, N2ProposalTarget, N2Text, N2Transform, N2TransformProposal,
+        pack_instance,
     },
     entity::{N2Entities, N2Entity},
     event::{

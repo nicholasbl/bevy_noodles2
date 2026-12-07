@@ -74,6 +74,9 @@ pub enum BufferDownloadHint {
     Defer,
 }
 
+mod text;
+pub use text::{N2Billboard, N2Text};
+
 include!("types.rs");
 include!("codecs.rs");
 include!("render_assets.rs");
