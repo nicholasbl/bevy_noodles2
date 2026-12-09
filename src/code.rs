@@ -27,6 +27,7 @@ pub(crate) use runtime::record_event;
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum CodeSystems {
     Events,
+    VisibilityOverrides,
 }
 
 pub const CODE_ASSET_TYPE: AssetTypeKey =

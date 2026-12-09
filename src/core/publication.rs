@@ -4,6 +4,7 @@
 pub struct CoreAssets {
     pub buffers: AssetTable<N2Buffer>,
     pub code: AssetTable<crate::code::N2CodeAsset>,
+    pub svgs: AssetTable<N2Svg>,
     pub environments: AssetTable<N2Environment>,
     pub images: AssetTable<N2Image>,
     pub meshes: AssetTable<N2Mesh>,
@@ -17,6 +18,7 @@ impl CoreAssets {
     pub(crate) fn set_allocator(&mut self, allocator: u32) -> Result<()> {
         self.buffers.set_allocator(allocator)?;
         self.code.set_allocator(allocator)?;
+        self.svgs.set_allocator(allocator)?;
         self.environments.set_allocator(allocator)?;
         self.images.set_allocator(allocator)?;
         self.meshes.set_allocator(allocator)?;
@@ -30,6 +32,7 @@ impl CoreAssets {
     pub(crate) fn pending_operation_count(&self) -> usize {
         self.buffers.pending_operation_count()
             + self.code.pending_operation_count()
+            + self.svgs.pending_operation_count()
             + self.environments.pending_operation_count()
             + self.images.pending_operation_count()
             + self.meshes.pending_operation_count()
@@ -42,6 +45,7 @@ impl CoreAssets {
     pub(crate) fn commit_pending(&mut self) {
         self.buffers.commit_pending();
         self.code.commit_pending();
+        self.svgs.commit_pending();
         self.environments.commit_pending();
         self.images.commit_pending();
         self.meshes.commit_pending();

@@ -25,6 +25,9 @@ uuid = { version = "1", features = ["v4", "v7"] }
 dashmap = "6"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
+resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
+roxmltree = "0.21"
+svgtypes = "0.16"
 wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std"], optional = true }
 
 [dev-dependencies]

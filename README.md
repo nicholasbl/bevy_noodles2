@@ -145,6 +145,27 @@ The crate publishes the spec's `FullFloat` layout and receives both
 `FullFloat` and quantized `Reduced` lists. Use opaque or alpha-masked materials
 with the forward renderer.
 
+## SVG canvases
+
+Run the SVG example host and serve the Fusilli browser client from its checkout.
+
+```sh
+cargo run --example svg_publisher
+```
+
+In the Fusilli checkout, run `./scripts/serve.sh` and open
+<http://127.0.0.1:8000>. In Fusilli, open **Session** and connect to `ws://127.0.0.1:53000/main`.
+The left panel uses inline SVG. The right panel loads an SVG asset over the
+WebSocket asset channel and uses `noodles-image:badge` for its checkerboard.
+Drop an SVG file into Fusilli to publish a canvas back into the Bevy session.
+The host logs its name, and `scene_client` can join the same session to view it.
+
+Use `N2Canvas::inline` for documents up to 65,535 bytes or publish an `N2Svg`
+backed by a Core buffer. Set `N2CanvasWorldPlacement` to render a world-space
+panel. A finite, positive SVG `viewBox` determines its aspect ratio, and its
+lower-left corner maps to the entity's local origin. `N2CanvasImageBindings`
+maps names to Core PNG or JPEG assets.
+
 ## World-space text
 
 Spawn an `N2Text` to replicate a label. The height sets the nominal font em in

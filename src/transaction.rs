@@ -17,7 +17,7 @@ use crate::{
     component::{N2BatchStats, N2ComponentRegistry, N2Sync, N2SyncSet, TransactionScratch},
     core::{
         CoreAssets, N2AnimSampler, N2Animation, N2Buffer, N2Environment, N2Image, N2Mesh,
-        N2PbrMaterial, N2PbrMaterialFeatureSet,
+        N2PbrMaterial, N2PbrMaterialFeatureSet, N2Svg,
     },
     generated::{JawWrite, NodeID},
     peer::{N2OutboundFrame, N2OutboundQueue, N2SessionPhase, N2SessionStatus},
@@ -162,6 +162,7 @@ fn encode_asset_modifies(world: &World, output: &mut Vec<u8>) -> Result<()> {
     }
     encode!(core.buffers, N2Buffer);
     encode!(core.code, N2CodeAsset);
+    encode!(core.svgs, N2Svg);
     encode!(core.pbr_material_feature_sets, N2PbrMaterialFeatureSet);
     encode!(core.images, N2Image);
     encode!(core.meshes, N2Mesh);
@@ -191,6 +192,7 @@ fn encode_asset_deletes(world: &World, output: &mut Vec<u8>) -> Result<()> {
     core.pbr_material_feature_sets
         .encode_pending_deletes(output)?;
     core.code.encode_pending_deletes(output)?;
+    core.svgs.encode_pending_deletes(output)?;
     core.buffers.encode_pending_deletes(output)?;
     Ok(())
 }
@@ -290,6 +292,7 @@ fn snapshot_asset_operation_count(world: &World) -> Result<usize> {
     }
     let mut count = count!(core.buffers, N2Buffer)
         + count!(core.code, N2CodeAsset)
+        + count!(core.svgs, N2Svg)
         + count!(core.pbr_material_feature_sets, N2PbrMaterialFeatureSet)
         + count!(core.images, N2Image)
         + count!(core.meshes, N2Mesh)
@@ -321,6 +324,7 @@ fn encode_snapshot_asset_modifies(world: &World, output: &mut Vec<u8>) -> Result
     }
     encode!(core.buffers, N2Buffer);
     encode!(core.code, N2CodeAsset);
+    encode!(core.svgs, N2Svg);
     encode!(core.pbr_material_feature_sets, N2PbrMaterialFeatureSet);
     encode!(core.images, N2Image);
     encode!(core.meshes, N2Mesh);

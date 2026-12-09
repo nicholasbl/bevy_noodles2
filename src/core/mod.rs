@@ -74,6 +74,11 @@ pub enum BufferDownloadHint {
     Defer,
 }
 
+mod canvas;
+pub use canvas::{
+    N2Canvas, N2CanvasHitBounds, N2CanvasImageBindings, N2CanvasWorldPlacement, N2PreferredCanvas,
+    N2Svg, SVG_ASSET_TYPE,
+};
 mod text;
 pub use text::{N2Billboard, N2Text};
 

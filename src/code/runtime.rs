@@ -186,6 +186,7 @@ pub(super) fn install(app: &mut App) {
         .add_systems(
             PostUpdate,
             mask_visibility
+                .in_set(CodeSystems::VisibilityOverrides)
                 .after(restore_visibility)
                 .after(VisibilitySystems::VisibilityPropagate)
                 .before(VisibilitySystems::CheckVisibility),

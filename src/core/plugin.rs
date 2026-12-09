@@ -81,8 +81,15 @@ impl Plugin for CorePlugin {
         crate::animation::install(app);
         init_render_asset_storage(app);
         text::install(app);
+        canvas::install(app);
         if !app.is_plugin_added::<ExplicitInstancesPlugin>() {
             app.add_plugins(ExplicitInstancesPlugin);
+        }
+    }
+
+    fn finish(&self, app: &mut App) {
+        if app.get_sub_app(bevy::render::RenderApp).is_some() {
+            canvas::install_renderer(app);
         }
     }
 }
