@@ -122,7 +122,7 @@ struct PublishedMaterial {
     features: N2AssetId<N2PbrMaterialFeatureSet>,
     flags: PBRMaterialBaseFeatures,
     base: PBRMaterialBase,
-    image: Option<AssetId<N2Image>>,
+    images: Vec<Handle<N2Image>>,
 }
 
 #[derive(Resource, Default)]
@@ -130,7 +130,7 @@ struct BevyMaterialPublicationCache {
     entries: HashMap<AssetId<StandardMaterial>, PublishedMaterial>,
 }
 
-/// Publishes the base-color subset of StandardMaterial with one protocol asset
+/// Publishes the base PBR properties of StandardMaterial with one protocol asset
 /// per Bevy handle. Feature sets receive a new ID when their topology changes.
 #[allow(clippy::too_many_arguments)]
 fn prepare_bevy_materials(
@@ -181,26 +181,64 @@ fn prepare_bevy_materials(
             continue;
         }
         let previous = cache.entries.get(&id);
-        let source = source_materials.get(id).and_then(|material| {
-            base_material(material).map(|(flags, base)| (material, flags, base))
-        });
+        let source = source_materials.get(id);
         let available_changed = previous.is_some() != source.is_some();
-        if let Some((material, mut flags, mut base)) = source {
-            let image = match &material.base_color_texture {
-                Some(texture) => textures.prepare(texture.id(), &mut core)?,
-                None => None,
+        if let Some(material) = source {
+            let (mut flags, mut base) = base_material(material);
+            let normal_kind = if material.flip_normal_map_y {
+                MaterialTextureKind::FlippedNormal
+            } else {
+                MaterialTextureKind::Linear
             };
-            if image.is_some() {
-                flags.set_has_color_texture(1);
-                base.color_map
-                    .set_channel(match material.base_color_channel {
-                        UvChannel::Uv0 => 0,
-                        UvChannel::Uv1 => 1,
-                    });
+            let slots = [
+                (
+                    &material.base_color_texture,
+                    &material.base_color_channel,
+                    MaterialTextureKind::Color,
+                    &mut base.color_map,
+                    PBRMaterialBaseFeatures::set_has_color_texture as fn(&mut _, _),
+                ),
+                (
+                    &material.metallic_roughness_texture,
+                    &material.metallic_roughness_channel,
+                    MaterialTextureKind::Linear,
+                    &mut base.rm_map,
+                    PBRMaterialBaseFeatures::set_has_rm_texture,
+                ),
+                (
+                    &material.occlusion_texture,
+                    &material.occlusion_channel,
+                    MaterialTextureKind::Linear,
+                    &mut base.occ_map,
+                    PBRMaterialBaseFeatures::set_has_occ_texture,
+                ),
+                (
+                    &material.normal_map_texture,
+                    &material.normal_map_channel,
+                    normal_kind,
+                    &mut base.normal_map,
+                    PBRMaterialBaseFeatures::set_has_normal_map,
+                ),
+            ];
+            let mut images = Vec::new();
+            for (texture, channel, kind, reference, set_enabled) in slots {
+                let Some(texture) = texture else { continue };
+                let Some(image) = textures.prepare(texture.id(), kind, &mut core)? else {
+                    continue;
+                };
+                let index = images.iter().position(|entry| *entry == image).unwrap_or_else(|| {
+                    images.push(image);
+                    images.len() - 1
+                });
+                set_enabled(&mut flags, 1);
+                reference.set_image_id(index as u8);
+                reference.set_channel(match channel {
+                    UvChannel::Uv0 => 0,
+                    UvChannel::Uv1 => 1,
+                });
             }
-            let image_id = image.as_ref().map(Handle::id);
             if !previous.is_some_and(|entry| {
-                entry.flags == flags && entry.base == base && entry.image == image_id
+                entry.flags == flags && entry.base == base && entry.images == images
             }) {
                 let old_features = previous.map(|entry| entry.features);
                 let features = if let Some(entry) = previous.filter(|entry| entry.flags == flags) {
@@ -222,7 +260,7 @@ fn prepare_bevy_materials(
                     feature_set,
                     base,
                     extension: MaybePBRMaterialExtended::BaseOnly,
-                    images: image.into_iter().collect(),
+                    images: images.clone(),
                 };
                 let material = if let Some(entry) = previous {
                     core.pbr_materials
@@ -241,7 +279,7 @@ fn prepare_bevy_materials(
                         features,
                         flags,
                         base,
-                        image: image_id,
+                        images,
                     },
                 );
             }
@@ -268,14 +306,16 @@ fn prepare_bevy_materials(
     textures.finish_frame(&mut core)
 }
 
-fn base_material(source: &StandardMaterial) -> Option<(PBRMaterialBaseFeatures, PBRMaterialBase)> {
+fn base_material(source: &StandardMaterial) -> (PBRMaterialBaseFeatures, PBRMaterialBase) {
     let normalized = |value: f32| (value.clamp(0.0, 1.0) * f32::from(u16::MAX)).round() as u16;
     let (alpha_mode, alpha_cutoff) = match source.alpha_mode {
         AlphaMode::Opaque => (generated::AlphaMode::Opaque, 0.0),
         AlphaMode::Mask(cutoff) => (generated::AlphaMode::Mask, cutoff),
-        AlphaMode::Blend => (generated::AlphaMode::Blend, 0.0),
+        // The wire format has four alpha modes. Keep unsupported modes visible
+        // with ordinary transparency or Bevy's non-MSAA coverage cutoff.
+        AlphaMode::Blend | AlphaMode::Add | AlphaMode::Multiply => (generated::AlphaMode::Blend, 0.0),
         AlphaMode::Premultiplied => (generated::AlphaMode::Premultiplied, 0.0),
-        _ => return None,
+        AlphaMode::AlphaToCoverage => (generated::AlphaMode::Mask, 0.5),
     };
     let mut flags = PBRMaterialBaseFeatures::default();
     flags.set_unlit(u8::from(source.unlit));
@@ -301,5 +341,5 @@ fn base_material(source: &StandardMaterial) -> Option<(PBRMaterialBaseFeatures, 
         },
         ..Default::default()
     };
-    Some((flags, base))
+    (flags, base)
 }

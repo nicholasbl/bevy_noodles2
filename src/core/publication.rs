@@ -140,6 +140,7 @@ struct PreparedMeshGeometry {
     position: PositionAttribute,
     index: UncompressedIndex,
     normal: NormalAttribute,
+    tangent: TangentAttribute,
     uv_0: UVAttribute,
     uv_1: UVAttribute,
 }
@@ -189,6 +190,25 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
         }
     } else {
         NormalAttribute::default()
+    };
+
+    let tangent = match mesh.attribute(Mesh::ATTRIBUTE_TANGENT) {
+        Some(VertexAttributeValues::Float32x4(tangents)) if tangents.len() == positions.len() => {
+            let offset = u32::try_from(content.len()).ok()?;
+            for tangent in tangents {
+                for coordinate in tangent {
+                    content.extend_from_slice(&coordinate.to_le_bytes());
+                }
+            }
+            Some(TangentAttribute {
+                common: generated::UncompressedAttribCommon {
+                    view_byte_offset: offset,
+                    vertex_stride: 16,
+                },
+                format: generated::TangentFormat::float4,
+            })
+        }
+        _ => None,
     };
 
     let mut append_uv = |attribute| -> Option<UVAttribute> {
@@ -241,7 +261,7 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
     let flags = generated::UncompressedFlagsUnpack {
         format: index_format,
         has_normal: u8::from(normals.is_some()),
-        has_tangent: 0,
+        has_tangent: u8::from(tangent.is_some()),
         has_uv_0: u8::from(uv_0.is_some()),
         has_uv_1: u8::from(uv_1.is_some()),
         has_joint_0: 0,
@@ -279,6 +299,7 @@ fn prepare_mesh_geometry(mesh: &Mesh) -> Option<PreparedMeshGeometry> {
             index_count,
         },
         normal,
+        tangent: tangent.unwrap_or_default(),
         uv_0: uv_0.unwrap_or_default(),
         uv_1: uv_1.unwrap_or_default(),
     })
@@ -410,7 +431,7 @@ fn prepare_bevy_meshes(
             position: geometry.position,
             index: geometry.index,
             normal: geometry.normal,
-            tangent: Default::default(),
+            tangent: geometry.tangent,
             uv_0: geometry.uv_0,
             uv_1: geometry.uv_1,
             joint_0: Default::default(),

@@ -405,6 +405,16 @@ impl N2IncomingAsset for IncomingMeshCodec {
                 read_float_attribute::<3>(bytes, normal.common, wire.vertex_count)?,
             );
         }
+        if wire.flags.has_tangent() != 0 {
+            let tangent = wire.tangent;
+            if tangent.format != generated::TangentFormat::float4 {
+                bail!("unsupported upstream tangent format");
+            }
+            mesh.insert_attribute(
+                Mesh::ATTRIBUTE_TANGENT,
+                read_float_attribute::<4>(bytes, tangent.common, wire.vertex_count)?,
+            );
+        }
         for (present, attribute, channel) in [
             (wire.flags.has_uv_0(), Mesh::ATTRIBUTE_UV_0, wire.uv_0),
             (wire.flags.has_uv_1(), Mesh::ATTRIBUTE_UV_1, wire.uv_1),

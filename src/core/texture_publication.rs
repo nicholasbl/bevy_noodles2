@@ -7,11 +7,20 @@ struct PublishedTexture {
     handle: Handle<N2Image>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum MaterialTextureKind {
+    Color,
+    Linear,
+    FlippedNormal,
+}
+
+type MaterialTextureKey = (AssetId<Image>, MaterialTextureKind);
+
 #[derive(Resource, Default)]
 struct BevyTexturePublicationCache {
-    entries: HashMap<AssetId<Image>, Option<PublishedTexture>>,
+    entries: HashMap<MaterialTextureKey, Option<PublishedTexture>>,
     dirty: HashSet<AssetId<Image>>,
-    used: HashSet<AssetId<Image>>,
+    used: HashSet<MaterialTextureKey>,
 }
 
 #[derive(SystemParam)]
@@ -42,23 +51,25 @@ impl NativeTextures<'_, '_> {
     fn prepare(
         &mut self,
         id: AssetId<Image>,
+        kind: MaterialTextureKind,
         core: &mut CoreAssets,
     ) -> Result<Option<Handle<N2Image>>> {
-        let first_user = self.cache.used.insert(id);
-        if first_user && (self.cache.dirty.remove(&id) || !self.cache.entries.contains_key(&id)) {
+        let key = (id, kind);
+        let first_user = self.cache.used.insert(key);
+        if first_user && (self.cache.dirty.contains(&id) || !self.cache.entries.contains_key(&key)) {
             let prepared = self
                 .source
                 .get(id)
-                .and_then(|image| match encode_texture(image) {
+                .and_then(|image| match encode_texture(image, kind) {
                     Ok(value) => Some(value),
                     Err(error) => {
                         bevy::log::warn!(
-                            "NOODLES2 could not publish base-color texture {id:?}: {error}"
+                            "NOODLES2 could not publish {kind:?} texture {id:?}: {error}"
                         );
                         None
                     }
                 });
-            let previous = self.cache.entries.remove(&id).flatten();
+            let previous = self.cache.entries.get(&key).and_then(Option::as_ref);
             let entry = if let Some((bytes, flags)) = prepared {
                 let length = u64::try_from(bytes.len())?;
                 let mut buffer = N2Buffer::new(bytes, BufferClass::Image);
@@ -67,7 +78,7 @@ impl NativeTextures<'_, '_> {
                     &self.settings,
                     self.oob.as_deref_mut().zip(self.payloads.as_deref_mut()),
                 )?;
-                let buffer_id = if let Some(old) = &previous {
+                let buffer_id = if let Some(old) = previous {
                     core.buffers
                         .replace(&mut self.buffers, old.buffer, buffer)?;
                     old.buffer
@@ -108,12 +119,12 @@ impl NativeTextures<'_, '_> {
                 }
                 None
             };
-            self.cache.entries.insert(id, entry);
+            self.cache.entries.insert(key, entry);
         }
         Ok(self
             .cache
             .entries
-            .get(&id)
+            .get(&key)
             .and_then(|entry| entry.as_ref().map(|entry| entry.handle.clone())))
     }
 
@@ -140,13 +151,19 @@ impl NativeTextures<'_, '_> {
     }
 }
 
-fn encode_texture(image: &Image) -> Result<(Vec<u8>, ImageFlags)> {
+fn encode_texture(image: &Image, kind: MaterialTextureKind) -> Result<(Vec<u8>, ImageFlags)> {
     let descriptor = &image.texture_descriptor;
-    if descriptor.dimension != TextureDimension::D2
-        || descriptor.size.depth_or_array_layers != 1
-        || descriptor.format != TextureFormat::Rgba8UnormSrgb
-    {
-        bail!("only sRGB RGBA8 2D base-color textures can be published");
+    if descriptor.dimension != TextureDimension::D2 || descriptor.size.depth_or_array_layers != 1 {
+        bail!("material textures must be 2D with a single layer");
+    }
+    let (format, semantic) = match kind {
+        MaterialTextureKind::Color => (TextureFormat::Rgba8UnormSrgb, generated::ImageSemantic::SRGB),
+        MaterialTextureKind::Linear | MaterialTextureKind::FlippedNormal => {
+            (TextureFormat::Rgba8Unorm, generated::ImageSemantic::Linear)
+        }
+    };
+    if descriptor.format != format {
+        bail!("material texture needs {format:?} pixels, found {:?}", descriptor.format);
     }
     let width = descriptor.size.width;
     let height = descriptor.size.height;
@@ -183,9 +200,19 @@ fn encode_texture(image: &Image) -> Result<(Vec<u8>, ImageFlags)> {
         mag_filter: filter(sampler.mag_filter),
         min_filter: filter(sampler.min_filter),
         mipmap_filter: filter(sampler.mipmap_filter),
-        semantic: generated::ImageSemantic::SRGB,
+        semantic,
     }
     .into();
+    let flipped;
+    let bytes = if kind == MaterialTextureKind::FlippedNormal {
+        flipped = bytes
+            .chunks_exact(4)
+            .flat_map(|rgba| [rgba[0], 255 - rgba[1], rgba[2], rgba[3]])
+            .collect::<Vec<_>>();
+        &flipped
+    } else {
+        bytes
+    };
     let mut png = Vec::new();
     PngEncoder::new(&mut png).write_image(bytes, width, height, ExtendedColorType::Rgba8)?;
     Ok((png, flags))

@@ -2,7 +2,13 @@
 mod scene;
 mod support;
 
-use bevy::{color::ColorToPacked, prelude::*};
+use bevy::{
+    asset::RenderAssetUsages,
+    color::ColorToPacked,
+    mesh::UvChannel,
+    prelude::*,
+    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+};
 use bevy_noodles2::prelude::*;
 use support::{app, drive_pair_until, drive_three_until, free_address};
 
@@ -140,6 +146,143 @@ fn example_scene_replicates_over_tcp() {
             .0,
         remote_material
     );
+}
+
+#[test]
+fn base_pbr_maps_and_tangents_replicate_over_tcp() {
+    let address = free_address();
+    let mut publisher = app(
+        N2SessionRole::Bookkeeper,
+        N2TransportPlugin::default().with_tcp(address.clone(), "127.0.0.1:0"),
+    );
+    let world = publisher.world_mut();
+    let linear = world.resource_mut::<Assets<Image>>().add(Image::new(
+        Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        vec![32, 64, 128, 255],
+        TextureFormat::Rgba8Unorm,
+        RenderAssetUsages::default(),
+    ));
+    let material = world
+        .resource_mut::<Assets<StandardMaterial>>()
+        .add(StandardMaterial {
+            alpha_mode: AlphaMode::Add,
+            cull_mode: None,
+            double_sided: true,
+            metallic_roughness_texture: Some(linear.clone()),
+            metallic_roughness_channel: UvChannel::Uv1,
+            occlusion_texture: Some(linear.clone()),
+            normal_map_texture: Some(linear.clone()),
+            normal_map_channel: UvChannel::Uv1,
+            flip_normal_map_y: true,
+            ..Default::default()
+        });
+    let mut mesh = Mesh::from(Cuboid::default());
+    let tangents = vec![[1.0, 0.0, 0.0, -1.0]; mesh.count_vertices()];
+    mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, tangents.clone());
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_UV_1,
+        mesh.attribute(Mesh::ATTRIBUTE_UV_0).unwrap().clone(),
+    );
+    let mesh = world.resource_mut::<Assets<Mesh>>().add(mesh);
+    let local = world
+        .spawn((Mesh3d(mesh), MeshMaterial3d(material.clone())))
+        .id();
+    publisher.update();
+
+    let mut client = app(
+        N2SessionRole::Join {
+            parent: N2ParentEndpoint::Tcp { address },
+        },
+        N2TransportPlugin::default(),
+    );
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        client.world().resource::<N2SessionStatus>().phase == N2SessionPhase::Live
+    });
+    let id = publisher
+        .world()
+        .resource::<N2Entities>()
+        .get_live(local)
+        .unwrap();
+    let world = client.world();
+    let remote = world
+        .resource::<N2Entities>()
+        .resolve(id.to_bits())
+        .unwrap();
+    let mesh = world
+        .resource::<Assets<Mesh>>()
+        .get(&world.get::<Mesh3d>(remote).unwrap().0)
+        .unwrap();
+    assert_eq!(
+        mesh.attribute(Mesh::ATTRIBUTE_TANGENT),
+        Some(&bevy::mesh::VertexAttributeValues::Float32x4(tangents))
+    );
+    let binding = world
+        .get::<MeshMaterial3d<StandardMaterial>>(remote)
+        .unwrap()
+        .0
+        .clone();
+    let replica = world
+        .resource::<Assets<StandardMaterial>>()
+        .get(&binding)
+        .unwrap();
+    assert_eq!(replica.alpha_mode, AlphaMode::Blend);
+    assert!(replica.cull_mode.is_none() && replica.double_sided);
+    assert_eq!(replica.metallic_roughness_channel, UvChannel::Uv1);
+    assert_eq!(replica.occlusion_channel, UvChannel::Uv0);
+    assert_eq!(replica.normal_map_channel, UvChannel::Uv1);
+    let data_map = replica.metallic_roughness_texture.clone().unwrap();
+    assert_eq!(replica.occlusion_texture.as_ref(), Some(&data_map));
+    let normal_map = replica.normal_map_texture.clone().unwrap();
+    assert_ne!(normal_map, data_map);
+    assert!(!replica.flip_normal_map_y);
+
+    let check_pixels = |app: &App, green| {
+        let images = app.world().resource::<Assets<Image>>();
+        [(&data_map, green), (&normal_map, 255 - green)]
+            .into_iter()
+            .all(|(handle, expected)| {
+                images.get(handle).is_some_and(|image| {
+                    image.texture_descriptor.format == TextureFormat::Rgba8Unorm
+                        && image.data.as_deref() == Some(&[32, expected, 128, 255][..])
+                })
+            })
+    };
+    assert!(check_pixels(&client, 64));
+    publisher
+        .world_mut()
+        .resource_mut::<Assets<Image>>()
+        .get_mut(&linear)
+        .unwrap()
+        .data
+        .as_mut()
+        .unwrap()[1] = 96;
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        check_pixels(client, 96)
+    });
+
+    {
+        let mut materials = publisher
+            .world_mut()
+            .resource_mut::<Assets<StandardMaterial>>();
+        let mut source = materials.get_mut(&material).unwrap();
+        source.alpha_mode = AlphaMode::AlphaToCoverage;
+        source.metallic_roughness_texture = None;
+        source.flip_normal_map_y = false;
+    }
+    drive_pair_until(&mut publisher, &mut client, |_, client| {
+        let materials = client.world().resource::<Assets<StandardMaterial>>();
+        materials.get(&binding).is_some_and(|material| {
+            matches!(material.alpha_mode, AlphaMode::Mask(cutoff) if (cutoff - 0.5).abs() < 0.00001)
+                && material.metallic_roughness_texture.is_none()
+                && material.normal_map_texture.as_ref() == Some(&data_map)
+                && material.occlusion_texture.as_ref() == Some(&data_map)
+        })
+    });
 }
 
 #[test]

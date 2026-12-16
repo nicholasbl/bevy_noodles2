@@ -329,6 +329,8 @@ fn decode_native_material(world: &World, material: &N2PbrMaterial) -> Result<Sta
         fog_enabled: flags.fog_disabled() == 0,
         alpha_mode,
         cull_mode,
+        // Match peers that light both faces when the material renders both.
+        double_sided: cull_mode.is_none(),
         base_color_texture,
         base_color_channel,
         metallic_roughness_texture,
