@@ -156,19 +156,23 @@ fn encode_texture(image: &Image, kind: MaterialTextureKind) -> Result<(Vec<u8>, 
     if descriptor.dimension != TextureDimension::D2 || descriptor.size.depth_or_array_layers != 1 {
         bail!("material textures must be 2D with a single layer");
     }
-    let (format, semantic) = match kind {
-        MaterialTextureKind::Color => (TextureFormat::Rgba8UnormSrgb, generated::ImageSemantic::SRGB),
-        MaterialTextureKind::Linear | MaterialTextureKind::FlippedNormal => {
-            (TextureFormat::Rgba8Unorm, generated::ImageSemantic::Linear)
+    let (color_type, semantic) = match (kind, descriptor.format) {
+        (MaterialTextureKind::Color, TextureFormat::Rgba8UnormSrgb) => {
+            (ExtendedColorType::Rgba8, generated::ImageSemantic::SRGB)
         }
+        (MaterialTextureKind::Linear | MaterialTextureKind::FlippedNormal, TextureFormat::Rgba8Unorm) => {
+            (ExtendedColorType::Rgba8, generated::ImageSemantic::Linear)
+        }
+        (MaterialTextureKind::Linear | MaterialTextureKind::FlippedNormal, TextureFormat::Rgba16Unorm) => {
+            (ExtendedColorType::Rgba16, generated::ImageSemantic::Linear)
+        }
+        _ => bail!("unsupported pixel format {:?} for {kind:?} material texture", descriptor.format),
     };
-    if descriptor.format != format {
-        bail!("material texture needs {format:?} pixels, found {:?}", descriptor.format);
-    }
     let width = descriptor.size.width;
     let height = descriptor.size.height;
+    let pixel_size = usize::from(color_type.bits_per_pixel() / 8);
     let length = usize::try_from(u64::from(width) * u64::from(height))?
-        .checked_mul(4)
+        .checked_mul(pixel_size)
         .context("texture size exceeds addressable memory")?;
     let bytes = image
         .data
@@ -203,17 +207,22 @@ fn encode_texture(image: &Image, kind: MaterialTextureKind) -> Result<(Vec<u8>, 
         semantic,
     }
     .into();
-    let flipped;
+    let mut flipped;
     let bytes = if kind == MaterialTextureKind::FlippedNormal {
-        flipped = bytes
-            .chunks_exact(4)
-            .flat_map(|rgba| [rgba[0], 255 - rgba[1], rgba[2], rgba[3]])
-            .collect::<Vec<_>>();
+        flipped = bytes.to_vec();
+        // Invert every byte of the green channel. For 16-bit UNORM this
+        // computes 65535 - green while preserving the native byte order.
+        let channel_size = pixel_size / 4;
+        for pixel in flipped.chunks_exact_mut(pixel_size) {
+            for byte in &mut pixel[channel_size..channel_size * 2] {
+                *byte = !*byte;
+            }
+        }
         &flipped
     } else {
         bytes
     };
     let mut png = Vec::new();
-    PngEncoder::new(&mut png).write_image(bytes, width, height, ExtendedColorType::Rgba8)?;
+    PngEncoder::new(&mut png).write_image(bytes, width, height, color_type)?;
     Ok((png, flags))
 }

@@ -150,6 +150,30 @@ fn example_scene_replicates_over_tcp() {
 
 #[test]
 fn base_pbr_maps_and_tangents_replicate_over_tcp() {
+    round_trip_pbr_maps(TextureFormat::Rgba8Unorm, [32, 64, 128, 255], 96);
+}
+
+#[test]
+fn sixteen_bit_normal_maps_preserve_precision_over_tcp() {
+    round_trip_pbr_maps(
+        TextureFormat::Rgba16Unorm,
+        [0x1234, 0x4567, 0x89ab, 0xffff],
+        0x4568,
+    );
+}
+
+fn round_trip_pbr_maps(format: TextureFormat, pixels: [u16; 4], updated_green: u16) {
+    let [red, green, blue, max_channel] = pixels;
+    let pixel_bytes = |green| {
+        let pixel = [red, green, blue, max_channel];
+        match format {
+            TextureFormat::Rgba8Unorm => {
+                pixel.map(|channel| u8::try_from(channel).unwrap()).to_vec()
+            }
+            TextureFormat::Rgba16Unorm => pixel.into_iter().flat_map(u16::to_ne_bytes).collect(),
+            _ => unreachable!(),
+        }
+    };
     let address = free_address();
     let mut publisher = app(
         N2SessionRole::Bookkeeper,
@@ -163,8 +187,8 @@ fn base_pbr_maps_and_tangents_replicate_over_tcp() {
             depth_or_array_layers: 1,
         },
         TextureDimension::D2,
-        vec![32, 64, 128, 255],
-        TextureFormat::Rgba8Unorm,
+        pixel_bytes(green),
+        format,
         RenderAssetUsages::default(),
     ));
     let material = world
@@ -243,26 +267,24 @@ fn base_pbr_maps_and_tangents_replicate_over_tcp() {
 
     let check_pixels = |app: &App, green| {
         let images = app.world().resource::<Assets<Image>>();
-        [(&data_map, green), (&normal_map, 255 - green)]
+        [(&data_map, green), (&normal_map, max_channel - green)]
             .into_iter()
             .all(|(handle, expected)| {
                 images.get(handle).is_some_and(|image| {
-                    image.texture_descriptor.format == TextureFormat::Rgba8Unorm
-                        && image.data.as_deref() == Some(&[32, expected, 128, 255][..])
+                    image.texture_descriptor.format == format
+                        && image.data.as_deref() == Some(pixel_bytes(expected).as_slice())
                 })
             })
     };
-    assert!(check_pixels(&client, 64));
+    assert!(check_pixels(&client, green));
     publisher
         .world_mut()
         .resource_mut::<Assets<Image>>()
         .get_mut(&linear)
         .unwrap()
-        .data
-        .as_mut()
-        .unwrap()[1] = 96;
+        .data = Some(pixel_bytes(updated_green));
     drive_pair_until(&mut publisher, &mut client, |_, client| {
-        check_pixels(client, 96)
+        check_pixels(client, updated_green)
     });
 
     {
