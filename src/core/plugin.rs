@@ -82,6 +82,7 @@ impl Plugin for CorePlugin {
         init_render_asset_storage(app);
         text::install(app);
         canvas::install(app);
+        registration::install(app);
         if !app.is_plugin_added::<ExplicitInstancesPlugin>() {
             app.add_plugins(ExplicitInstancesPlugin);
         }

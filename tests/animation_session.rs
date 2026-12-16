@@ -47,7 +47,9 @@ fn late_join_samples_the_running_clip_without_republishing_its_pose() {
         },
         N2TransportPlugin::default(),
     );
-    client.add_plugins(TransformPlugin);
+    client
+        .add_plugins((TransformPlugin, N2RegistrationPlugin))
+        .insert_resource(N2GeographicOrigin::new(0.0, 0.0, 0.0).unwrap());
     drive_pair_until(&mut host, &mut client, |_, client| {
         client.world().resource::<N2SessionStatus>().phase == N2SessionPhase::Live
     });
@@ -84,12 +86,24 @@ fn late_join_samples_the_running_clip_without_republishing_its_pose() {
         0
     );
 
+    host.world_mut()
+        .entity_mut(animated)
+        .insert(N2Geocoordinate::crs84h(0.0, 0.0, 10.0).unwrap());
+    drive_pair_until(&mut host, &mut client, |host, client| {
+        let expected = height(host, animated) + 10.0;
+        (height(client, remote) - expected).abs() < 0.15
+    });
+    assert_eq!(
+        client.world().get::<Transform>(remote).unwrap().translation,
+        Vec3::X
+    );
+
     host.world_mut().entity_mut(animated).remove::<N2Animator>();
     drive_pair_until(&mut host, &mut client, |host, client| {
         host.world().get::<N2Animator>(animated).is_none()
             && client.world().get::<N2Animator>(remote).is_none()
             && height(host, animated) == 0.0
-            && height(client, remote) == 0.0
+            && height(client, remote) == 10.0
     });
 }
 

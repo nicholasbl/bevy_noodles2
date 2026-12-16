@@ -92,6 +92,32 @@ handshake. To advertise only the first reachable TCP listener, use
 Run `cargo test --lib lan_discovery_joins_and_withdraws_a_session -- --ignored`
 on a multicast-capable network to check discovery, joining, and withdrawal.
 
+## Physical registration
+
+Attach one registration component to a scene root. All session peers receive
+the declaration. Use a Bevy `Transform` on the root to offset its content within
+the anchor frame.
+
+```rust
+commands.spawn((
+    N2Geocoordinate::crs84h(-104.9903, 39.7392, 1610.0)?,
+    Transform::from_xyz(0.0, 1.0, 0.0),
+));
+
+// reference_image is a published N2AssetId<N2Image> for the full printed image.
+commands.spawn(N2WorldTag::new(reference_image, 0.20, 0.15)?);
+```
+
+Add `N2RegistrationPlugin` alongside `N2Plugin` and Bevy's `DefaultPlugins`
+to apply anchors to the local scene. Insert an
+`N2GeographicOrigin::new(longitude, latitude, ellipsoidal_height)?` resource
+to place 3D WGS 84 anchors in a local east-up-south frame. For 2D WGS 84,
+applications can supply a height. For world tags, pass
+`N2WorldTag::reference_image(world)` and `size_meters()` to your tracker.
+Submit each current world-from-anchor pose with
+`N2RegistrationPoses::set(entity, pose)` during `Update`. When tracking
+stops reporting a pose, the root returns to ordinary scene placement.
+
 ## Scene examples
 
 | Example | What it demonstrates |

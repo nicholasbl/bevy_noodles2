@@ -238,6 +238,12 @@ impl N2IncomingAsset for IncomingClip {
     }
 }
 
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum AnimationPresentation {
+    Apply,
+    Restore,
+}
+
 pub(crate) fn install(app: &mut App) {
     app.register_n2_incoming_asset::<IncomingSampler>()
         .register_n2_incoming_asset::<IncomingClip>()
@@ -246,11 +252,15 @@ pub(crate) fn install(app: &mut App) {
         .init_resource::<Presentation>()
         .add_systems(
             PostUpdate,
-            apply_translation.before(TransformSystems::Propagate),
+            apply_translation
+                .in_set(AnimationPresentation::Apply)
+                .before(TransformSystems::Propagate),
         )
         .add_systems(
             PostUpdate,
-            restore_authored_translation.after(TransformSystems::Propagate),
+            restore_authored_translation
+                .in_set(AnimationPresentation::Restore)
+                .after(TransformSystems::Propagate),
         );
 }
 

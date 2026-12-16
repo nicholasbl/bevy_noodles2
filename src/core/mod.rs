@@ -81,6 +81,11 @@ pub use canvas::{
 };
 mod text;
 pub use text::{N2Billboard, N2Text};
+mod registration;
+pub use registration::{
+    N2Geocoordinate, N2GeocoordinatePosition, N2GeographicOrigin, N2RegistrationPlugin,
+    N2RegistrationPoses, N2WorldTag,
+};
 
 include!("types.rs");
 include!("codecs.rs");

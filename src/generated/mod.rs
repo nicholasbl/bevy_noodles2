@@ -350,6 +350,10 @@ pub const CORE_COMP_VISIBILITY_OVERRIDE: u16 = 59;
 
 pub const CORE_COMP_CODE_INSTANCE: u16 = 60;
 
+pub const CORE_COMP_GEOCOORDINATE: u16 = 61;
+
+pub const CORE_COMP_WORLD_TAG: u16 = 62;
+
 pub const EXTENSION_AUDIO: u16 = 1;
 
 pub const AUDIO_ASSET_AUDIO: u16 = 0;
@@ -13225,6 +13229,358 @@ impl<'a> JawWrite for ParameterValueProposalComponentView<'a> {
     fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
         self.value.jaw_write(writer)?;
         Ok(())
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct GeocoordinateCRS(pub Vec<u8>);
+
+#[derive(Debug, PartialEq)]
+pub struct GeocoordinateCRSView<'a>(pub &'a [u8]);
+
+impl JawRead for GeocoordinateCRS {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let count_raw = u8::jaw_read(reader)?;
+        let count: usize = count_raw
+            .try_into()
+            .map_err(|_| invalid_data("array length too large"))?;
+        let mut out = vec![Default::default(); count];
+        reader.read_exact(&mut out)?;
+        Ok(Self(out))
+    }
+}
+impl GeocoordinateCRS {
+    #[inline]
+    pub unsafe fn write_start<W: Write>(value: u8, writer: &mut W) -> io::Result<()> {
+        value.jaw_write(writer)?;
+        Ok(())
+    }
+}
+
+impl JawWrite for GeocoordinateCRS {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(&self.0))?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for GeocoordinateCRSView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        let len = self.0.len();
+        let max_len: usize = 255usize;
+        if len > max_len {
+            return Err(invalid_data("array length too large to encode"));
+        }
+        let count: u8 = len
+            .try_into()
+            .map_err(|_| invalid_data("array length too large to encode"))?;
+        count.jaw_write(writer)?;
+        writer.write_all(bytemuck::cast_slice(self.0))?;
+        Ok(())
+    }
+}
+#[repr(C, packed(1))]
+pub struct Geocoordinate2D {
+    pub first: f64,
+    pub second: f64,
+}
+impl std::fmt::Debug for Geocoordinate2D {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let first = unsafe { (&raw const self.first).read_unaligned() };
+        let second = unsafe { (&raw const self.second).read_unaligned() };
+        f.debug_struct("Geocoordinate2D")
+            .field("first", &first)
+            .field("second", &second)
+            .finish()
+    }
+}
+impl Clone for Geocoordinate2D {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for Geocoordinate2D {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.first } == { other.first } && { self.second } == { other.second };
+    }
+}
+impl Copy for Geocoordinate2D {}
+unsafe impl bytemuck::Zeroable for Geocoordinate2D {}
+unsafe impl bytemuck::Pod for Geocoordinate2D {}
+impl Default for Geocoordinate2D {
+    fn default() -> Self {
+        <Geocoordinate2D as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for Geocoordinate2D {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <Geocoordinate2D as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for Geocoordinate2D {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(C, packed(1))]
+pub struct Geocoordinate3D {
+    pub first: f64,
+    pub second: f64,
+    pub third: f64,
+}
+impl std::fmt::Debug for Geocoordinate3D {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let first = unsafe { (&raw const self.first).read_unaligned() };
+        let second = unsafe { (&raw const self.second).read_unaligned() };
+        let third = unsafe { (&raw const self.third).read_unaligned() };
+        f.debug_struct("Geocoordinate3D")
+            .field("first", &first)
+            .field("second", &second)
+            .field("third", &third)
+            .finish()
+    }
+}
+impl Clone for Geocoordinate3D {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for Geocoordinate3D {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.first } == { other.first } && { self.second } == { other.second } && {
+            self.third
+        } == {
+            other.third
+        };
+    }
+}
+impl Copy for Geocoordinate3D {}
+unsafe impl bytemuck::Zeroable for Geocoordinate3D {}
+unsafe impl bytemuck::Pod for Geocoordinate3D {}
+impl Default for Geocoordinate3D {
+    fn default() -> Self {
+        <Geocoordinate3D as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for Geocoordinate3D {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <Geocoordinate3D as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for Geocoordinate3D {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
+    }
+}
+#[repr(u8)]
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GeocoordinatePositionDiscriminant {
+    TwoDimensional = 0,
+    ThreeDimensional = 1,
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum GeocoordinatePosition {
+    TwoDimensional(Geocoordinate2D),
+    ThreeDimensional(Geocoordinate3D),
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GeocoordinatePositionView<'a> {
+    TwoDimensional(&'a Geocoordinate2D),
+    ThreeDimensional(&'a Geocoordinate3D),
+}
+
+impl JawRead for GeocoordinatePositionDiscriminant {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => Ok(GeocoordinatePositionDiscriminant::TwoDimensional),
+            1 => Ok(GeocoordinatePositionDiscriminant::ThreeDimensional),
+            _ => Err(invalid_data(format!(
+                "unknown tag for GeocoordinatePositionDiscriminant: {tag}"
+            ))),
+        }
+    }
+}
+impl JawRead for GeocoordinatePosition {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let tag = u8::jaw_read(reader)?;
+        match tag {
+            0 => {
+                let payload = Geocoordinate2D::jaw_read(reader)?;
+                Ok(GeocoordinatePosition::TwoDimensional(payload))
+            }
+            1 => {
+                let payload = Geocoordinate3D::jaw_read(reader)?;
+                Ok(GeocoordinatePosition::ThreeDimensional(payload))
+            }
+            _ => Err(invalid_data(format!(
+                "unknown tag for GeocoordinatePosition: {tag}"
+            ))),
+        }
+    }
+}
+impl JawWrite for GeocoordinatePositionDiscriminant {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            GeocoordinatePositionDiscriminant::TwoDimensional => {
+                (0u8).jaw_write(writer)?;
+                Ok(())
+            }
+            GeocoordinatePositionDiscriminant::ThreeDimensional => {
+                (1u8).jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl JawWrite for GeocoordinatePosition {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            GeocoordinatePosition::TwoDimensional(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            GeocoordinatePosition::ThreeDimensional(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+impl<'a> JawWrite for GeocoordinatePositionView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        match self {
+            GeocoordinatePositionView::TwoDimensional(inner) => {
+                (0u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+            GeocoordinatePositionView::ThreeDimensional(inner) => {
+                (1u8).jaw_write(writer)?;
+                inner.jaw_write(writer)?;
+                Ok(())
+            }
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct GeocoordinateComponent {
+    pub crs: GeocoordinateCRS,
+    pub position: GeocoordinatePosition,
+}
+#[derive(Debug, PartialEq)]
+pub struct GeocoordinateComponentView<'a> {
+    pub crs: GeocoordinateCRSView<'a>,
+    pub position: GeocoordinatePosition,
+}
+
+impl JawRead for GeocoordinateComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let crs = GeocoordinateCRS::jaw_read(reader)?;
+        let position = GeocoordinatePosition::jaw_read(reader)?;
+        Ok(GeocoordinateComponent { crs, position })
+    }
+}
+impl JawWrite for GeocoordinateComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.crs.jaw_write(writer)?;
+        self.position.jaw_write(writer)?;
+        Ok(())
+    }
+}
+impl<'a> JawWrite for GeocoordinateComponentView<'a> {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.crs.jaw_write(writer)?;
+        self.position.jaw_write(writer)?;
+        Ok(())
+    }
+}
+#[repr(C, packed(1))]
+pub struct WorldTagComponent {
+    pub image: ImageAssetID,
+    pub width_meters: f32,
+    pub height_meters: f32,
+}
+impl std::fmt::Debug for WorldTagComponent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let image = unsafe { (&raw const self.image).read_unaligned() };
+        let width_meters = unsafe { (&raw const self.width_meters).read_unaligned() };
+        let height_meters = unsafe { (&raw const self.height_meters).read_unaligned() };
+        f.debug_struct("WorldTagComponent")
+            .field("image", &image)
+            .field("width_meters", &width_meters)
+            .field("height_meters", &height_meters)
+            .finish()
+    }
+}
+impl Clone for WorldTagComponent {
+    fn clone(&self) -> Self {
+        *bytemuck::from_bytes(bytemuck::bytes_of(self))
+    }
+}
+impl PartialEq for WorldTagComponent {
+    fn eq(&self, other: &Self) -> bool {
+        return { self.image } == { other.image }
+            && { self.width_meters } == { other.width_meters }
+            && { self.height_meters } == { other.height_meters };
+    }
+}
+impl Copy for WorldTagComponent {}
+unsafe impl bytemuck::Zeroable for WorldTagComponent {}
+unsafe impl bytemuck::Pod for WorldTagComponent {}
+impl Default for WorldTagComponent {
+    fn default() -> Self {
+        <WorldTagComponent as bytemuck::Zeroable>::zeroed()
+    }
+}
+
+impl JawRead for WorldTagComponent {
+    #[inline]
+    fn jaw_read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let mut tmp = <WorldTagComponent as bytemuck::Zeroable>::zeroed();
+        reader.read_exact(bytemuck::bytes_of_mut(&mut tmp))?;
+        Ok(tmp)
+    }
+}
+impl JawWrite for WorldTagComponent {
+    #[inline]
+    fn jaw_write<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        writer.write_all(bytemuck::bytes_of(self))
     }
 }
 #[derive(Debug, Clone, PartialEq)]

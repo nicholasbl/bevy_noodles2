@@ -63,6 +63,13 @@ pub struct N2AssetId<T: N2Asset> {
 }
 
 impl<T: N2Asset> N2AssetId<T> {
+    pub(crate) const fn from_raw(raw: u64) -> Self {
+        Self {
+            raw,
+            marker: PhantomData,
+        }
+    }
+
     pub fn raw(self) -> u64 {
         self.raw
     }
