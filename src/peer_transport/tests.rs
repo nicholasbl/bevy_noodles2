@@ -278,6 +278,24 @@ mod tests {
             Some(1)
         );
         assert_fetched(&child, key, &bytes);
+        assert!(disconnect_parent(child.world_mut()).unwrap());
+        for _ in 0..10 {
+            child.update();
+            parent.update();
+        }
+        assert_eq!(
+            child.world().resource::<N2SessionStatus>().phase,
+            N2SessionPhase::Disconnected
+        );
+        assert_eq!(
+            child
+                .world()
+                .resource::<N2TransportStatus>()
+                .connected_edges,
+            0
+        );
+        assert_fetched(&child, key, &bytes);
+        assert!(!disconnect_parent(child.world_mut()).unwrap());
     }
 
     #[test]

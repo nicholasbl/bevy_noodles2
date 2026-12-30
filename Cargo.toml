@@ -25,16 +25,28 @@ uuid = { version = "1", features = ["v4", "v7"] }
 dashmap = "6"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
-resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
+resvg = { version = "0.47", default-features = false, features = [
+    "raster-images",
+] }
 roxmltree = "0.21"
 svgtypes = "0.16"
-wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std"], optional = true }
+wasmtime = { version = "51", default-features = false, features = [
+    "cranelift",
+    "runtime",
+    "std",
+], optional = true }
 
 [dev-dependencies]
 bevy = { version = "0.20", features = ["pan_orbit_camera"] }
 wat = "1"
 
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
 [workspace]
-members = ["agent", "agent-mcp"]
+members = ["agent", "agent-mcp", "orzo"]
 default-members = ["."]
 resolver = "3"

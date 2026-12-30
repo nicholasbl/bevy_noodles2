@@ -164,6 +164,61 @@ mod tests {
     }
 
     #[test]
+    fn withdrawing_proposal_keeps_immutable_target_until_entity_deletion() {
+        use crate::{
+            entity::N2Entities,
+            generated::{ContentMessage, MainSequenceMessage},
+            peer::N2OutboundQueue,
+        };
+        let mut app = mesh_test_app();
+        app.update();
+        let target = app.world_mut().spawn(crate::component::N2Publish).id();
+        let proposal = app
+            .world_mut()
+            .spawn((
+                N2ProposalTarget(target),
+                N2ParameterValueProposal(generated::ParamStateComponent::Toggle(
+                    generated::ToggleState { value: true },
+                )),
+            ))
+            .id();
+        app.update();
+        let id = app
+            .world()
+            .resource::<N2Entities>()
+            .get_live(proposal)
+            .unwrap()
+            .to_bits();
+        app.world_mut()
+            .resource_mut::<N2OutboundQueue>()
+            .drain()
+            .for_each(drop);
+        app.world_mut().despawn(proposal);
+        app.update();
+        let mut deleted = false;
+        for frame in app.world_mut().resource_mut::<N2OutboundQueue>().drain() {
+            let MainSequenceMessage::ContentBatch(batch) =
+                MainSequenceMessage::jaw_read(&mut Cursor::new(frame.bytes)).unwrap()
+            else {
+                continue;
+            };
+            for op in batch.content.0 {
+                match op {
+                    ContentMessage::DeleteComponents(d) if d.list.0.iter().any(|e| e.id == id) => {
+                        let kind = d.component.identifier;
+                        assert_ne!(kind, generated::CORE_COMP_PROPOSAL_TARGET);
+                    }
+                    ContentMessage::DeleteEntities(d) => {
+                        deleted |= d.list.0.iter().any(|e| e.id == id)
+                    }
+                    _ => {}
+                }
+            }
+        }
+        assert!(deleted);
+    }
+
+    #[test]
     fn instance_views_follow_buffer_liveness() {
         let mut app = mesh_test_app();
         app.update();

@@ -24,6 +24,13 @@ cargo run --example scene_client
 
 Both windows should show a red sphere, a green cube, and a blue cone. In the viewer, right-drag to orbit, middle-drag to pan, and scroll to zoom.
 
+## Orzo desktop viewer
+
+Run `cargo run -p orzo` to browse LAN sessions or enter an address. With the
+publisher above running, `cargo run -p orzo -- 127.0.0.1:51000` opens the scene
+directly. Try `cargo run -p orzo -- --demo` for a local GPU instancing demo.
+See [Orzo](orzo/README.md) for controls, current limitations and design notes.
+
 ## Host an empty session
 
 Run `headless_host` to start a Bookkeeper without a window or demo geometry.

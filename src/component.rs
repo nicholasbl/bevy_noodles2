@@ -572,6 +572,11 @@ fn assemble_frame_changes(world: &mut World) -> Result<()> {
             }
 
             let deleted = scratch.deleted_entities.binary_search(&entity).is_ok();
+            // ProposalTarget is immutable. Withdrawing a proposal must leave
+            // the target attached until DeleteEntities removes the proposal.
+            if deleted && registration.key == crate::core::N2ProposalTarget::TYPE {
+                continue;
+            }
             if !deleted && registration.contains(world, local_entity) {
                 use crate::generated::JawWrite;
                 entity.to_wire().jaw_write(&mut batch.modified_content)?;

@@ -19,6 +19,7 @@ pub mod extension;
 )]
 pub mod generated;
 pub(crate) mod oob;
+pub mod interaction;
 pub mod parameter;
 pub mod peer;
 pub mod peer_transport;

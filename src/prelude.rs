@@ -20,6 +20,10 @@ pub use crate::{
         N2Event, N2EventDefinition, N2EventRegistry, N2EventSettings, N2EventWriter, N2LocalEvent,
         emit_local,
     },
+    interaction::{
+        N2CanRotate, N2CanScale, N2CanSelect, N2CanTranslate, N2InteractionBounds,
+        N2InteractionPlugin, N2Interactive,
+    },
     parameter::{
         N2EffectiveParamState, N2Global, N2ParamDefinition, N2ParamState, N2Parameter,
         N2ParameterRoot, set_peer_local_toggle,

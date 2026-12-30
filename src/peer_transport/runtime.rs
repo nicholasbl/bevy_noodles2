@@ -563,6 +563,22 @@ fn launch_oob_reconnect(world: &mut World, entity: Entity) {
         .detach();
 }
 
+/// End an established parent connection, including any child links. The
+/// replicated scene remains available locally. Joining a new session requires
+/// a fresh world. Returns false if no parent link has been established.
+pub fn disconnect_parent(world: &mut World) -> Result<bool> {
+    let parent = world
+        .query::<(Entity, &TransportEdge)>()
+        .iter(world)
+        .find_map(|(entity, edge)| edge.parent.then_some(entity));
+    let Some(parent) = parent else {
+        return Ok(false);
+    };
+    close_transport_edge(world, parent)?;
+    update_transport_status(world);
+    Ok(true)
+}
+
 fn close_transport_edge(world: &mut World, entity: Entity) -> Result<()> {
     let Some(parent) = world.get::<TransportEdge>(entity).map(|edge| edge.parent) else {
         return Ok(());
